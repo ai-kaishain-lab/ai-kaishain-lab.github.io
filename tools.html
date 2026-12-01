@@ -9,7 +9,9 @@
 <meta property="og:title" content="道具箱｜会社員のAI実験室">
 <meta property="og:description" content="会社員が週末、&quot;あったらいいな&quot;をAIと作ってみた道具の置き場です。ブラウザで開くだけで使えます。">
 <meta property="og:url" content="https://ai-kaishain-lab.github.io/tools.html">
-<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-globe.png">
+<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-lab.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +35,7 @@
 <button type="button" class="lab-chip" data-filter="group" aria-pressed="false">みんなで遊ぶ</button>
 <button type="button" class="lab-chip" data-filter="useful" aria-pressed="false">地味に便利</button>
 </div>
-<div class="sort"><label for="sort">並び順</label><select id="sort"><option value="new">新しい順</option><option value="name">名前順</option></select><button type="button" class="lab-btn lab-btn--ghost" id="random" style="min-height:40px;padding:0 14px;font-size:14px">ランダムで1つ</button></div>
+<div class="sort"><label for="sort">並び順</label><select id="sort" autocomplete="off"><option value="new">新しい順</option><option value="name">名前順</option></select><button type="button" class="lab-btn lab-btn--ghost" id="random" style="min-height:40px;padding:0 14px;font-size:14px">ランダムで1つ</button></div>
 </div>
 <div class="list lab-grid" id="list">
 <div class="lab-card" data-added="13" data-tag="solo" data-yomi="あちらのおきゃくさまからです">
@@ -111,6 +113,7 @@ function apply(){
   cards.forEach(function(c){list.appendChild(c)});
 }
 sel.addEventListener('change',apply);
+window.addEventListener('pageshow',apply);// 「戻る」で並び順の表示だけ復元されても、並びを合わせる
 [].forEach.call(document.querySelectorAll('.lab-chip'),function(btn){
   btn.addEventListener('click',function(){
     var f=btn.dataset.filter;

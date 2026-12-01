@@ -40,7 +40,7 @@ body{margin:0;font-size:14px;line-height:normal;background:var(--bg);color:var(-
 .bar h1{font-size:18px;margin:0 8px 0 0;letter-spacing:.04em;text-wrap:balance}
 .search{flex:1 1 200px;min-width:0;max-width:320px}
 input,button{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
-input{width:100%;box-sizing:border-box}
+input{width:100%;box-sizing:border-box;font-size:16px} /* 16px未満だとiPhoneで入力時に画面が拡大される */
 button{cursor:pointer}
 button:hover{border-color:var(--accent)}
 button[aria-pressed="true"]{background:var(--accent-strong);color:var(--on-accent);border-color:var(--accent-strong)}
@@ -103,6 +103,8 @@ const A3=("AFG AF ALB AL DZA DZ AGO AO ARG AR ARM AM AUS AU AUT AT AZE AZ BHS BS
 const a3to2={};for(let i=0;i<A3.length;i+=2)a3to2[A3[i]]=A3[i+1];
 let dn=null;try{dn=new Intl.DisplayNames(['ja'],{type:'region'})}catch(e){}
 const extra={"-99":"北キプロス","SOL":"ソマリランド","CS-":"コソボ","KOS":"コソボ"};
+// 地図データでは北キプロス・コソボ・ソマリランドが同じID（-99）なので、英語名で引く
+const extraEn={"Northern Cyprus":"北キプロス","Kosovo":"コソボ","Somaliland":"ソマリランド"};
 
 const topo=Datamap.prototype.worldTopo;
 const objName=Object.keys(topo.objects)[0];
@@ -111,7 +113,7 @@ feats.forEach(f=>{
   const en=(f.properties&&f.properties.name)||f.id;
   let ja=null;const a2=a3to2[f.id];
   if(a2&&dn){try{ja=dn.of(a2)}catch(e){}}
-  f.ja=extra[f.id]||(ja&&ja!==a2?ja:en); f.en=en;
+  f.ja=extraEn[en]||extra[f.id]||(ja&&ja!==a2?ja:en); f.en=en;
   f.areaKm2=d3.geoArea(f)*6371.0088*6371.0088;
   f.center=d3.geoCentroid(f);
 });
@@ -205,7 +207,7 @@ function flyTo(ll,k){
 const pts=new Map();let last=null,lastT=0,pinch0=null,moved=0;
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);
   cancelAnimationFrame(anim);vel=[0,0];moved=0;last=[e.offsetX,e.offsetY];lastT=performance.now();canvas.classList.add('dragging');
-  if(pts.size===2){const[a,b]=[...pts.values()];pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:scaleK}}});
+  if(pts.size===2){const[a,b]=[...pts.values()];pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:scaleK};moved=99}});// ピンチした後はタップ扱いにしない
 canvas.addEventListener('pointermove',e=>{
   const x=e.offsetX,y=e.offsetY;
   if(pts.has(e.pointerId)){pts.set(e.pointerId,[x,y]);
@@ -219,8 +221,9 @@ canvas.addEventListener('pointermove',e=>{
     if(f){tip.hidden=false;tip.textContent=f.ja;tip.style.left=x+'px';tip.style.top=y+'px'}else tip.hidden=true}
 });
 function end(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch0=null;
+  if(pts.size===1){last=[...pts.values()][0];lastT=performance.now()}// 残った指の位置から回し始める（飛ばない）
   if(pts.size===0){canvas.classList.remove('dragging');
-    if(moved<5){const[,f]=pick(e.offsetX,e.offsetY);showSel(f)}
+    if(moved<(e.pointerType==='mouse'?5:12)){const[,f]=pick(e.offsetX,e.offsetY);showSel(f)}
     else if(performance.now()-lastT<80&&!matchMedia('(prefers-reduced-motion: reduce)').matches)coast()}}
 canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
 canvas.addEventListener('pointerleave',()=>{if(!pts.size){tip.hidden=true;if(hov){hov=null;draw()}}});
@@ -238,7 +241,9 @@ document.getElementById('spin').addEventListener('click',e=>{if(spin){stopSpin()
 document.getElementById('home').addEventListener('click',()=>{const j=feats.find(f=>f.id==='JPN');showSel(j);flyTo([138,36],2.6)});
 document.getElementById('reset').addEventListener('click',()=>flyTo([-rot[0],-rot[1]],1));
 const q=document.getElementById('q');
+let goV='',goT=0;
 function go(){const v=q.value.trim();if(!v)return;
+  if(v===goV&&performance.now()-goT<500)return;goV=v;goT=performance.now();// Enterでchangeとkeydownが両方来ても1回だけ
   const f=feats.find(f=>f.ja===v||f.en.toLowerCase()===v.toLowerCase())||feats.find(f=>f.ja.includes(v)||f.en.toLowerCase().includes(v.toLowerCase()));
   if(f){showSel(f);const a=f.areaKm2;flyTo(f.center,Math.max(1,Math.min(8,4.2-Math.log10(a)*.45+1.5)))}}
 q.addEventListener('change',go);q.addEventListener('keydown',e=>{if(e.key==='Enter')go()});

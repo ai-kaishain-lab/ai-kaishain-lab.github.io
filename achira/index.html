@@ -36,6 +36,7 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 0;font-weight:800
 .stage{position:relative;width:min(100%,calc((100svh - 130px)*9/16));min-width:min(100%,300px);aspect-ratio:9/16;margin:0 auto;border-radius:16px;overflow:hidden;background:#120a06;box-shadow:0 10px 28px rgba(20,10,5,.35);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 @media(max-width:600px){.wrap{padding-inline:8px}.stage{border-radius:12px}}
+@media(max-width:380px){h1{font-size:20px}.stage{min-width:min(100%,260px)}}
 .snote{font-size:13px;margin:10px auto 0;max-width:420px;text-align:center}
 .save[hidden]{display:none}
 .save{display:block;margin:6px auto 0;width:max-content;font-size:13px;color:var(--ink);text-decoration:underline}
@@ -129,14 +130,14 @@ function sfx(k){
 // ===== 状態 =====
 const G={scene:'title',round:0,results:[],t:0};
 const st=()=>STAGES[G.round];
-function startGame(){G.round=0;G.results=[];startRound();}
+function startGame(){G.round=0;G.results=[];note('');$('save').hidden=true;startRound();}
 function startRound(){
   const s=st();
   Object.assign(G,{scene:'intro',glass:{x:START.x,y:START.y,vx:0,vy:0,state:'rest',ft:0,shattered:false},
     drag:null,crossed:false,outcome:null,rt:0,script:[],bubbles:[],particles:[],mood:'phone',wet:false,banner:null,
     master:{y:520,mood:'normal'},mover:s.mover?{x:s.mover.x0,dir:1}:null,cut:null,flash:0,shake:0,hitSeat:null,grab:false});
 }
-function next(){sfx('tap');G.round++;if(G.round>=STAGES.length){G.scene='ending';G.et=0;setBlob(null);note('');$('save').hidden=true;const n=G.results.filter(r=>r.ok).length;if(n>=2)sfx('win');else sfx('fail');}else startRound();}
+function next(){sfx('tap');G.round++;if(G.round>=STAGES.length){G.scene='ending';G.et=0;setBlob(null);note('');$('save').hidden=true;const n=G.results.filter(r=>r.ok).length;G.ebase=(n===3&&IMG.perfect.ok)?2.8:0;const res=G.results;makeCard().then(b=>{if(G.scene==='ending'&&G.results===res&&!shareBlob)setBlob(b)});if(n>=2)sfx('win');else sfx('fail');}else startRound();}
 
 function obstacles(){const s=st();const a=s.obs.slice();if(G.mover)a.push({x:G.mover.x,y:s.mover.y,r:s.mover.r,k:'towel'});return a;}
 
@@ -145,13 +146,12 @@ function toL(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r
 const hit=(b,p)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 const BTN_RETRY={x:40,y:520,w:130,h:46},BTN_SHARE={x:190,y:520,w:130,h:46};
 cv.addEventListener('pointerdown',e=>{
-  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  initAudio();if(AC&&AC.state!=='running')AC.resume();
   const p=toL(e);try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(G.scene==='title'){sfx('tap');startGame();return;}
   if(G.scene==='intro'){sfx('tap');G.scene='aim';return;}
   if(G.scene==='aim'){G.drag={ox:p.x,oy:p.y,cx:p.x,cy:p.y};return;}
   if(G.scene==='result'&&G.banner&&G.rt>G.bannerAt+.5){next();return;}
-  if(G.scene==='ending'&&G.et-(G.ebase||0)>1){if(hit(BTN_RETRY,p)){sfx('tap');startGame();}else if(hit(BTN_SHARE,p)){sfx('tap');share();}}
 });
 cv.addEventListener('pointermove',e=>{if(G.drag){const p=toL(e);G.drag.cx=p.x;G.drag.cy=p.y;}});
 const up=()=>{
@@ -162,7 +162,12 @@ const up=()=>{
   const v=Math.min(L,PULLMAX)/PULLMAX*MAXV;
   G.glass.vx=px/L*v;G.glass.vy=py/L*v;G.glass.state='move';G.scene='fly';sfx('slide');
 };
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{G.drag=null;});
+cv.addEventListener('pointerup',up);
+// 結果画面のボタンは指を離したときに判定（スマホで共有シートを開けるように）。音のロック解除もここで行う
+cv.addEventListener('pointerup',e=>{
+  initAudio();if(AC&&AC.state!=='running')AC.resume();
+  if(G.scene==='ending'&&G.et-G.ebase>1){const p=toL(e);if(hit(BTN_RETRY,p)){sfx('tap');startGame();}else if(hit(BTN_SHARE,p)){sfx('tap');share();}}
+});cv.addEventListener('pointercancel',()=>{G.drag=null;});
 
 function summary(){
   const n=G.results.filter(r=>r.ok).length,total=G.results.reduce((a,x)=>a+(x.score||0),0),ura=G.results.some(x=>x.ura);
@@ -177,7 +182,7 @@ async function makeCard(){
     const lg=g.createLinearGradient(700,0,860,0);lg.addColorStop(0,'#120a06');lg.addColorStop(1,'rgba(18,10,6,0)');g.fillStyle=lg;g.fillRect(700,0,160,630);}
   const F=z=>`800 ${z}px ${FONT}`;
   g.font=F(30);const t='あちらのお客様からです',tw=g.measureText(t).width;
-  g.fillStyle='#ff6fa5';g.beginPath();g.roundRect(48,44,tw+48,60,30);g.fill();g.fillStyle='#fff';g.textBaseline='alphabetic';g.fillText(t,72,85);
+  g.fillStyle='#ff6fa5';g.beginPath();{const x=48,y=44,w=tw+48,h=60,r=30;g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}g.fill();g.fillStyle='#fff';g.textBaseline='alphabetic';g.fillText(t,72,85);
   for(let i=0;i<3;i++){const r=G.results[i];g.save();g.translate(84+i*86,170);heartOn(g,0,0,64,r&&r.ok?'#ff6fa5':(r&&r.ura?'#ffcc4d':'#4a3a33'));g.restore();}
   g.fillStyle='#ffe7c2';g.font=F(44);g.fillText(`${o.n} / 3 人とデート成立`,56,320);
   g.fillStyle='#ffd2e6';g.font=F(84);g.fillText(o.rank,52,430);
@@ -538,11 +543,10 @@ function drawTitle(){
 function drawEnding(){
   const n=G.results.filter(r=>r.ok).length,r=RANKS[n];
   const pim=IMG.perfect;
-  if(n===3&&pim&&pim.ok){const sc=Math.max(W/pim.width,H/pim.height)*(1+Math.min(G.et,6)*.01);ctx.drawImage(pim,(W-pim.width*sc)/2,(H-pim.height*sc)/2,pim.width*sc,pim.height*sc);
+  if(n===3&&pim&&pim.ok&&G.ebase){const sc=Math.max(W/pim.width,H/pim.height)*(1+Math.min(G.et,6)*.01);ctx.drawImage(pim,(W-pim.width*sc)/2,(H-pim.height*sc)/2,pim.width*sc,pim.height*sc);
     if(G.et<2.8){drawParticles();const a=Math.min(1,G.et*3)*Math.max(0,Math.min(1,(2.8-G.et)*4));ctx.globalAlpha=a;outlined('PERFECT',W/2,60,40,'#ffd2e6',-.05);
       ctx.fillStyle='rgba(10,5,3,.7)';ctx.fillRect(0,H-110,W,110);text('――今夜、',W/2,H-72,16,'#fff');text('このカウンターはあなたのものだ。',W/2,H-44,16,'#fff');ctx.globalAlpha=1;return;}
-    ctx.fillStyle=`rgba(10,5,3,${.86*Math.min(1,(G.et-2.8)*2)})`;ctx.fillRect(0,0,W,H);G.ebase=2.8;}
-  else G.ebase=0;
+    ctx.fillStyle=`rgba(10,5,3,${.86*Math.min(1,(G.et-2.8)*2)})`;ctx.fillRect(0,0,W,H);}
   if(G.ebase===0){
 drawBar();ctx.fillStyle='rgba(10,5,3,.78)';ctx.fillRect(0,0,W,H);}
   const k=Math.min(1,(G.et-G.ebase)*3);ctx.globalAlpha=k;

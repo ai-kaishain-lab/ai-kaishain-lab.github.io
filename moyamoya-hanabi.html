@@ -123,7 +123,7 @@
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       } catch(e) { ac = null; }
     }
-    if (ac && ac.state === 'suspended') ac.resume().catch(()=>{});
+    if (ac && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(()=>{});
   }
   // 出力バス：コンプレッサーで音圧を上げ、短い残響（ディレイ）で広がりを出す
   let bus = null, verbSend = null;
@@ -323,6 +323,8 @@
   const end = e => pointers.delete(e.pointerId);
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
+  // iOS では指を置いた瞬間（pointerdown）だと音が有効にならないことがあるので、指を離したときにも有効化する
+  document.addEventListener('touchend', () => initAudio(), {passive:true});
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -337,6 +339,7 @@
   // ---- calm mode (4秒吸う・6秒吐く × 3回) ----
   const calmEl = $('calm'), circle = $('circle'), calmText = $('calmText'), calmSub = $('calmSub'), secEl = $('sec');
   // 呼吸に合わせたやわらかい音（吸う＝音が上がる／吐く＝下がる）
+  let breathNodes = [];
   function breathTone(inhale, ms){
     if (!ac || !soundOn) return;
     const t = ac.currentTime, d = ms / 1000;
@@ -349,6 +352,7 @@
     g.gain.linearRampToValueAtTime(0.0001, t + d);
     o.connect(lp).connect(g).connect(ac.destination);
     o.start(t); o.stop(t + d + 0.05);
+    breathNodes.push(o);
   }
   let calmTimers = [];
   function startCalm(){
@@ -396,6 +400,7 @@
   }
   function resetAll(){
     calmTimers.forEach(clearTimeout); calmTimers = [];
+    breathNodes.forEach(o => { try { o.stop(); } catch(e){} }); breathNodes = [];
     calm = false; finale = false; energy = 0; total = 0; combo = 0; maxCombo = 0;
     parts.length = 0; rings.length = 0; strokes.length = 0;
     calmEl.classList.remove('show');

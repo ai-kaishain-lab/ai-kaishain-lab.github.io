@@ -102,6 +102,8 @@ button.shr{background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,25
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
+/* 古いSafari（iOS 15以前）向け：roundRectがなければ角丸を自前で描く */
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 const H=600,GY=480;
 const START=17*3600+59*60+35,TEIJI=18*3600,SHUDEN=23*3600,GIVEUP=23*3600+30*60;
 const GRAV=2700,JV=980,STAND=112,DUCK=58;
@@ -147,7 +149,7 @@ const KIND={
 };
 const NOTI=[['部長','#3a3340','明日の資料、確認いい？'],['課長','#5b6478','今日中にこれだけ…'],['取引先','#3d7ea6','【至急】ご相談が…'],['人事','#9a6fb0','本日締切のアンケート'],['先輩','#8a5a44','5分だけ電話いい？']];
 
-let st='title',pl,obs,parts,texts,clock,catches,reads,elapsed,dist,D,speed,spawnT,chimed,lastTick,scroll,last=0,shakeT=0,lastKind='';
+let st='title',pl,obs,parts,texts,clock,catches=0,reads=0,elapsed,dist=0,D=10600,speed,spawnT,chimed,lastTick,scroll,last=0,shakeT=0,lastKind='';
 function reset(){
   pl={y:0,vy:0,duckT:0,keyDuck:false,stun:0,inv:0,ph:0,talker:null};
   obs=[];parts=[];texts=[];clock=START;catches=0;reads=0;elapsed=0;dist=0;speed=360;spawnT=1;chimed=false;lastTick=-1;scroll=0;lastKind='';
@@ -184,8 +186,14 @@ addEventListener('keydown',e=>{
   if(['ArrowDown','s'].includes(e.key)){e.preventDefault();if(!pl.keyDuck){pl.keyDuck=true;duck(.2)}}
 });
 addEventListener('keyup',e=>{if(['ArrowDown','s'].includes(e.key)&&pl)pl.keyDuck=false});
+addEventListener('blur',()=>{if(pl)pl.keyDuck=false});
 function begin(){ensureAudio();reset();document.body.classList.add('playing');$('stage').scrollIntoView({block:'center',behavior:'instant'})}
-$('go').onclick=begin;$('again').onclick=begin;
+/* 結果が出た直後は、ジャンプ連打のスペースやタップで「もう一回」「シェア」が押されないようにする */
+let lockUntil=0;
+/* 連打が続いている間はロックを延ばす（手を止めてから押せば反応する） */
+const extendLock=()=>{if(st==='over'&&performance.now()<lockUntil)lockUntil=performance.now()+400};
+addEventListener('keydown',extendLock,true);addEventListener('pointerdown',extendLock,true);
+$('go').onclick=begin;$('again').onclick=()=>{if(performance.now()>=lockUntil)begin()};
 
 /* ---------- 出現 ---------- */
 function pick(){
@@ -276,7 +284,7 @@ function finish(reached){
   shareInfo={time:hhmm(t),head:E.head,col:E.col,meta:`捕まった ${catches}回`+(t>TEIJI?` ／ 残業 ${dur(t-TEIJI)}`:'')};
   const me=shareInfo;makeCard(me).then(b=>{if(shareInfo===me)setBlob(b)});
   key==='teiji'||key==='shoshin'?S.clear():S.sad();
-  setTimeout(()=>{$('over').hidden=false;$('again').focus()},reached?700:900);
+  setTimeout(()=>{lockUntil=performance.now()+600;$('over').hidden=false;$('again').focus()},reached?700:900);
 }
 
 /* ---------- シェア（前作と同じ：スマホは画像つき共有、PCはX投稿画面＋画像コピー） ---------- */
@@ -299,6 +307,7 @@ function note(t){$('snote').textContent=t;$('snote').hidden=!t}
 function setBlob(b){shareBlob=b;const a=$('save');if(a.dataset.u)URL.revokeObjectURL(a.dataset.u);if(b){const u=URL.createObjectURL(b);a.dataset.u=u;a.href=u}}
 $('save').onclick=e=>{if(!shareBlob)e.preventDefault()};
 $('share').onclick=async()=>{
+  if(performance.now()<lockUntil)return;
   if(!shareBlob&&shareInfo)setBlob(await makeCard(shareInfo));
   const file=shareBlob?new File([shareBlob],'teiji-result.png',{type:'image/png'}):null;
   if(touch&&navigator.share){

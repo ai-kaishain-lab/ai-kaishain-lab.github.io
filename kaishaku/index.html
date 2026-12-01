@@ -34,7 +34,7 @@
   .pair{display:flex;gap:12px;justify-content:center;margin:0 0 18px}
   .chara{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 4px 14px rgba(90,60,140,.12);font-size:12px;line-height:1.5;width:140px;color:var(--sub)}
   .chara b{font-size:18px;display:block;margin-top:6px}
-  .pairimg{display:block;width:292px;height:min(32vh,258px);object-fit:cover;object-position:center top;margin:-4px auto 0;mix-blend-mode:multiply}
+  .pairimg{display:block;width:292px;height:min(26vh,258px);object-fit:cover;object-position:center top;margin:-4px auto 0;mix-blend-mode:multiply}
   .chara .ava{display:none}
   .chara.rei b{color:var(--rei)}.chara.haru b{color:var(--haru)}
   .ava{width:64px;height:64px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;
@@ -48,6 +48,8 @@
     box-shadow:0 4px 14px rgba(90,60,140,.12);cursor:pointer}
   .mbtn small{display:block;font-size:11px;font-weight:500;color:var(--sub);margin-top:2px}
   .mbtn:active{transform:scale(.96)}
+  #title{justify-content:flex-start;overflow-y:auto;touch-action:pan-y}
+  #title>:first-child{margin-top:auto}#title>:last-child{margin-bottom:auto}
   .linkbtn{border:none;background:none;color:#b45cff;font-size:14px;font-weight:700;padding:10px;cursor:pointer;text-decoration:underline}
   .howto{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.7}
 
@@ -280,9 +282,10 @@
   const BGM = { title:"bgm/title.mp3", countdown:"bgm/countdown.mp3", game:"bgm/game.mp3", result:"bgm/result.mp3" };
   const BGM_LOOP = { title:true, countdown:false, game:true, result:true };
   let muted = false; try{ muted = localStorage.getItem("kaishaku-muted")==="1"; }catch(e){}
-  let actx = null, curBgm = null, curKey = null; const bgmEls = {};
+  let actx = null, curBgm = null, curKey = null, resultBgmT = 0; const bgmEls = {};
   function audioCtx(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx && actx.state==="suspended") actx.resume(); return actx; }
   function playBgm(key){
+    clearTimeout(resultBgmT); // 終了直後に画面を移っても、遅れて結果曲が鳴らないように
     // カウントダウンのジングルは最後まで鳴らし切る（ゲーム曲に切り替えても止めない）
     if(curBgm && curKey !== "countdown"){ curBgm.pause(); } curBgm = null; curKey = key;
     if(!key || muted) return;
@@ -453,6 +456,7 @@
     });
     el.addEventListener("pointermove", e=>{
       if(!dragging) return;
+      if(state.cardEl !== el){ dragging = false; return; } // 時間切れで流れたカードは触れない
       dx = e.clientX - sx; const dy = (e.clientY - sy) * .3;
       el.style.transform = `translate(${dx}px,${dy}px) rotate(${dx/15}deg)`;
       likeS.style.opacity = Math.max(0, Math.min(1, dx/90));
@@ -460,6 +464,7 @@
     });
     const up = ()=>{
       if(!dragging) return; dragging = false;
+      if(state.cardEl !== el) return; // 時間切れの後に指を離しても、次のカードを判定しない
       const v = Math.abs(dx) / Math.max(1, performance.now()-st);
       if(dx > 70 || (dx > 25 && v > .5)) judge("like");
       else if(dx < -70 || (dx < -25 && v > .5)) judge("nope");
@@ -490,7 +495,7 @@
     if(!state.running) return;
     state.running = false; cancelAnimationFrame(raf);
     if(state.cardEl) state.cardEl.remove();
-    playBgm(null); sfx("end"); setTimeout(()=>playBgm("result"), 900);
+    playBgm(null); sfx("end"); resultBgmT = setTimeout(()=>playBgm("result"), 900);
     const key = diagnose(state); state.type = key;
     const T = TYPES[key];
     $("rMode").textContent = MODES[mode].name + "モード";
@@ -519,7 +524,11 @@
         d.append(b, a, w); rv.appendChild(d);
       });
     }
-    setTimeout(()=>{ show("result"); $("result").scrollTop = 0; }, 400);
+    const st = state;
+    setTimeout(()=>{ show("result"); $("result").scrollTop = 0;
+      // シェア画像は結果を表示したあとで先に作っておく（iOSでシェアが拒否されないように）
+      setTimeout(()=>{ if(state === st) makeResultImage().then(b=>{ st.blob = b; }).catch(()=>{}); }, 1000);
+    }, 400);
   }
 
   function makeResultImage(){
@@ -548,7 +557,7 @@
     const url = location.href.split("#")[0];
     const text = `【解釈違いを弾け！】${MODES[mode].name}モードで「${TYPES[state.type].name}」でした（${state.score}pt）\nあなたは二人を、どこまで分かってる？`;
     try{
-      const blob = await makeResultImage();
+      const blob = state.blob || await makeResultImage();
       const file = new File([blob], "kaishaku-result.png", {type:"image/png"});
       if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], text: text + "\n" + url}); return; }
       if(navigator.share){ await navigator.share({text, url}); return; }
@@ -561,7 +570,8 @@
   $("btnMute").textContent = muted ? "🔇" : "🔊";
   $("btnMute").addEventListener("click", e=>{ e.stopPropagation(); setMute(!muted); });
   // iPhoneは最初のタップまで音が出せないので、最初のタップでタイトル曲を開始
-  document.addEventListener("pointerdown", function first(){ audioCtx(); if(!bgmEls.countdown){ const c = new Audio(BGM.countdown); c.preload = "auto"; c.volume = .45; c.onerror = ()=>{}; bgmEls.countdown = c; c.load(); } if(!curKey && $("title").classList.contains("active")) playBgm("title"); document.removeEventListener("pointerdown", first); });
+  const first = function(){ document.removeEventListener("touchend", first, true); document.removeEventListener("click", first, true); audioCtx(); if(!bgmEls.countdown){ const c = new Audio(BGM.countdown); c.preload = "auto"; c.volume = .45; c.onerror = ()=>{}; bgmEls.countdown = c; c.load(); } if(!curKey && $("title").classList.contains("active")) playBgm("title"); };
+  document.addEventListener("touchend", first, true); document.addEventListener("click", first, true);
   document.querySelectorAll(".mbtn").forEach(b => b.addEventListener("click", ()=>{
     sfx("tap");
     mode = b.dataset.m;
@@ -576,6 +586,17 @@
   $("btnStory2").addEventListener("click", ()=>show("story"));
   $("btnTitle").addEventListener("click", ()=>{ show("title"); playBgm("title"); });
   $("btnShare").addEventListener("click", share);
+  // タブやアプリを切り替えている間は、時間を止めて曲も止める
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.hidden){
+      if(curBgm) curBgm.pause();
+      if(state && state.running) state.hidAt = performance.now();
+    } else {
+      if(state && state.running && state.hidAt){ const d = performance.now() - state.hidAt; state.last += d; state.cardStart += d; }
+      if(state) state.hidAt = 0;
+      if(curBgm && !muted) curBgm.play().catch(()=>{});
+    }
+  });
   document.addEventListener("keydown", e=>{
     if(!state || !state.running) return;
     if(e.key === "ArrowRight") judge("like");

@@ -70,6 +70,8 @@
   .rk td { display: block !important; width: auto !important; padding: 0; }
   .rk td > div { width: auto !important; max-width: 100%; }
   .rk img[src*="hbb.afl"] { max-width: 100%; width: 240px; height: auto; }
+  .rk td > div { color: #333; color-scheme: light; }  /* 楽天の枠は背景が白固定なので、ダークモードでも文字を濃い色に */
+  .rk a { color: #0645ad; }
   .pick-n { font-size: 11px; color: var(--ink-muted); margin: var(--space-8) 0 0; }
   footer { text-align: center; font-size: 12px; color: var(--ink-muted); margin-top: 24px; }
   footer a { color: var(--ink); }
@@ -140,6 +142,7 @@ const presets = {
   shoes:   {nA:"安い革靴",     pA:5000, mA:12, nB:"いい革靴",         pB:20000,mB:60, per:"week", u:3}
 };
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ids = ["nA","pA","mA","nB","pB","mB","per","u"];
 
 function load(key){
@@ -162,13 +165,15 @@ function calc(){
   $("lA").textContent = nA; $("lB").textContent = nB;
   const days = 30.4;
   const cA = pA/(u*mA*days), cB = pB/(u*mB*days);
-  $("rA").textContent = yen(cA); $("rB").textContent = yen(cB);
-  const max = Math.max(cA,cB);
-  $("fA").style.width = (isFinite(cA)&&max>0 ? cA/max*100 : 0) + "%";
-  $("fB").style.width = (isFinite(cB)&&max>0 ? cB/max*100 : 0) + "%";
+  // 値段・期間が0以下（空欄・マイナス）のものは計算しない
+  const okA = pA>0 && mA>0 && isFinite(cA), okB = pB>0 && mB>0 && isFinite(cB);
+  $("rA").textContent = okA ? yen(cA) : "-"; $("rB").textContent = okB ? yen(cB) : "-";
+  const max = Math.max(okA ? cA : 0, okB ? cB : 0);
+  $("fA").style.width = (okA&&max>0 ? cA/max*100 : 0) + "%";
+  $("fB").style.width = (okB&&max>0 ? cB/max*100 : 0) + "%";
 
   const v = $("verdict"), h = $("hint");
-  if(!(isFinite(cA)&&isFinite(cB)) || pA<=0 || pB<=0){ v.textContent="数字を入れると結果が出ます。"; h.textContent=""; return; }
+  if(!(okA && okB)){ v.textContent="数字を入れると結果が出ます。"; h.textContent=""; return; }
   const cheaper = cA<cB ? nA : nB;
   const diff = Math.abs(cA-cB);
   const pct = Math.round(diff/Math.max(cA,cB)*100);
@@ -176,7 +181,7 @@ function calc(){
   if(pct < 3){
     v.innerHTML = `ほぼ<strong>互角</strong>です。好みや使い心地で選んでOK。`;
   }else{
-    v.innerHTML = `<strong>${cheaper}</strong>のほうが1回あたり <strong>${yen(diff)}</strong> おトク（${pct}%安い）。<br>1年使うと差は約 <strong>${Math.round(yearDiff).toLocaleString()}円</strong>。`;
+    v.innerHTML = `<strong>${esc(cheaper)}</strong>のほうが1回あたり <strong>${yen(diff)}</strong> おトク（${pct}%安い）。<br>1年使うと差は約 <strong>${Math.round(yearDiff).toLocaleString()}円</strong>。`;
   }
   // 値段の高いほうが何か月もてば、もう一方と同じになるか
   const [hiN,hiP,loC,loN] = pB>=pA ? [nB,pB,cA,nA] : [nA,pA,cB,nB];

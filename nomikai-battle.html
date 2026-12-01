@@ -69,7 +69,7 @@
   .name-grid label{font-size:12px;font-weight:700;color:var(--ink2);display:block}
   .name-grid input{width:100%;margin-top:4px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:16px;font-family:inherit}
   .rounds-row{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;font-weight:700}
-  .rounds-row select{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:15px;font-weight:700}
+  .rounds-row select{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px;font-weight:700}
   .cta{width:100%;margin-top:16px;background:var(--accent);color:var(--accent-ink);border:none;border-radius:14px;font-size:17px;font-weight:900;padding:15px;font-family:"Zen Maru Gothic",sans-serif;box-shadow:0 8px 20px rgba(228,87,46,.35)}
   .cta:disabled{opacity:.45;box-shadow:none}
   .cta.secondary{background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none;font-size:15px}
@@ -239,7 +239,7 @@ body{font-family:var(--font-sans)}
       <input type="range" id="guessRange" oninput="syncGuess(this.value)">
       <div class="range-labels"><span id="rangeMin"></span><span id="rangeMax"></span></div>
       <div class="quick-row" id="quickRow"></div>
-      <div class="num-row"><input type="number" id="guessNum" oninput="syncGuess(this.value)"><span id="numUnit" style="font-weight:900"></span></div>
+      <div class="num-row"><input type="number" id="guessNum" inputmode="numeric" oninput="previewGuess(this.value)" onchange="syncGuess(this.value)"><span id="numUnit" style="font-weight:900"></span></div>
       <button class="cta" onclick="submitGuess()">この予想で決定 ✓</button>
     </div>
   </section>
@@ -466,8 +466,15 @@ function scoreStripHTML(){
 }
 function escapeHtml(s){ return s.replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
+var winLo = 0, winHi = 0;   // このラウンドの入力範囲（全員共通）
 function beginRound(){
   turnIdx=0; guesses=[];
+  // 正解が範囲の真ん中に来ないよう、ラウンドごとに範囲をずらす（幅は元のまま）
+  var q=questions[roundIdx], span=q.max-q.min, pos=0.15+Math.random()*0.7;
+  winLo=Math.round(q.answer-span*pos); winHi=winLo+span;
+  if(gameType==='price' && winLo<1){ winLo=1; winHi=1+span; }
+  var thisYear=new Date().getFullYear();
+  if(gameType==='year' && winHi>thisYear){ winHi=thisYear; winLo=thisYear-span; }
   showPass();
 }
 function showPass(){
@@ -494,12 +501,12 @@ function showGuess(){
   $('guessWho').textContent=players[turnIdx].name+' の予想';
   $('guessHint').textContent = gameType==='price' ? '今の値段だと思う金額を入れてください' : '出来事があったと思う西暦を入れてください';
   var r=$('guessRange');
-  r.min=q.min; r.max=q.max; r.step = gameType==='price' ? 1 : 1;
-  $('rangeMin').textContent = q.min+q.unit;
-  $('rangeMax').textContent = q.max+q.unit;
+  r.min=winLo; r.max=winHi; r.step = gameType==='price' ? 1 : 1;
+  $('rangeMin').textContent = winLo+q.unit;
+  $('rangeMax').textContent = winHi+q.unit;
   $('guessUnit').textContent = ' '+q.unit;
   $('numUnit').textContent = q.unit;
-  var start = Math.round((q.min+q.max)/2);
+  var start = Math.round((winLo+winHi)/2);
   currentGuess = start;
   r.value=start; $('guessNum').value=start; $('guessVal').textContent=start;
   // quick chips
@@ -513,11 +520,18 @@ function showGuess(){
   });
   show('scr-guess');
 }
+/* 数字欄の入力途中は書き戻さない（範囲内のときだけ反映し、確定時に syncGuess で丸める） */
+function previewGuess(v){
+  v=parseInt(v,10);
+  if(isNaN(v) || v<winLo || v>winHi) return;
+  currentGuess=v;
+  $('guessRange').value=v;
+  $('guessVal').textContent=v;
+}
 function syncGuess(v){
-  var q=questions[roundIdx];
   v=parseInt(v,10);
   if(isNaN(v)) return;
-  v=Math.max(q.min, Math.min(q.max, v));
+  v=Math.max(winLo, Math.min(winHi, v));
   currentGuess=v;
   $('guessRange').value=v;
   $('guessNum').value=v;
@@ -539,9 +553,10 @@ function scoreFor(q, val){
 }
 function submitGuess(){
   var q=questions[roundIdx];
+  syncGuess($('guessNum').value);   // 数字欄が入力途中のままでも確定させる
   var s=scoreFor(q, currentGuess);
   guesses.push({player:turnIdx, value:currentGuess, diff:s.diff, points:s.points, exact:s.exact});
-  players[turnIdx].score += s.points;
+  // 得点は答え合わせのときに加算する（回答中に他の人の点数が見えないように）
   turnIdx++;
   if(turnIdx < players.length){ showPass(); } else { showReveal(); }
 }
@@ -553,15 +568,17 @@ function showReveal(){
   $('revAnswer').textContent = q.answer.toLocaleString()+q.unit + (gameType==='year' ? '' : '');
   if(gameType==='year') $('revAnswer').textContent = q.answer+'年';
   $('revTrivia').textContent = q.trivia;
+  guesses.forEach(function(g){ players[g.player].score += g.points; });
   var sorted = guesses.slice().sort(function(a,b){ return a.diff-b.diff || b.points-a.points; });
   var medals=['🥇','🥈','🥉'];
   $('revRank').innerHTML = sorted.map(function(g,i){
     var p=players[g.player];
+    var rk = 1 + sorted.filter(function(o){ return o.diff < g.diff; }).length;   // 同じ差なら同順位
     var diffTxt = g.exact ? 'ピタリ！' : (gameType==='price' ? '差 '+g.diff.toLocaleString()+'円' : '差 '+g.diff+'年');
-    return '<div class="rank-row'+(i===0?' first':'')+'">'
-      +'<div class="rank-num">'+(medals[i]||(i+1))+'</div>'
+    return '<div class="rank-row'+(rk===1?' first':'')+'">'
+      +'<div class="rank-num">'+(medals[rk-1]||rk)+'</div>'
       +'<div class="rank-main"><div class="nm">'+escapeHtml(p.name)+(g.exact?'<span class="exact-badge">ピタリ賞 +20点</span>':'')+'</div>'
-      +'<div class="dt">予想 '+g.value.toLocaleString()+q.unit+' ・ '+diffTxt+'</div></div>'
+      +'<div class="dt">予想 '+(gameType==='year' ? g.value : g.value.toLocaleString())+q.unit+' ・ '+diffTxt+'</div></div>'
       +'<div class="rank-pts"><div class="pt">+'+g.points+'<small>点</small></div><div class="diff">合計 '+p.score+'点</div></div></div>';
   }).join('');
   $('revNextBtn').textContent = (roundIdx+1>=totalRounds) ? '最終結果を見る 🏆' : '次の問題へ →';
@@ -573,15 +590,17 @@ function nextRound(){
 }
 function showFinal(){
   var sorted = players.map(function(p,i){return {p:p,i:i};}).sort(function(a,b){return b.p.score-a.p.score;});
-  var w = sorted[0].p;
-  $('finalWinner').textContent = w.name+'（'+w.score+'点）';
+  var top = sorted[0].p.score;
+  var winners = sorted.filter(function(e){ return e.p.score===top; }).map(function(e){ return e.p.name; });
+  $('finalWinner').textContent = winners.join('・')+'（'+top+'点）'+(winners.length>1 ? ' 同点優勝！' : '');
   $('finalTitle').textContent = gameType==='price' ? '🏅 称号：今日の物価博士' : '🏅 称号：今日の生き字引';
   var medals=['🥇','🥈','🥉'];
   $('finalRank').innerHTML = sorted.map(function(e,i){
-    return '<div class="rank-row'+(i===0?' first':'')+'">'
-      +'<div class="rank-num">'+(medals[i]||(i+1))+'</div>'
+    var rk = 1 + sorted.filter(function(o){ return o.p.score > e.p.score; }).length;   // 同点なら同順位
+    return '<div class="rank-row'+(rk===1?' first':'')+'">'
+      +'<div class="rank-num">'+(medals[rk-1]||rk)+'</div>'
       +'<div class="rank-main"><div class="nm">'+escapeHtml(e.p.name)+'</div>'
-      +'<div class="dt">'+(i===0 ? '一番の勘の良さでした' : 'あと '+(sorted[0].p.score-e.p.score)+'点差')+'</div></div>'
+      +'<div class="dt">'+(rk===1 ? '一番の勘の良さでした' : 'あと '+(top-e.p.score)+'点差')+'</div></div>'
       +'<div class="rank-pts"><div class="pt">'+e.p.score+'<small>点</small></div></div></div>';
   }).join('');
   var rest = remainingPool().length;

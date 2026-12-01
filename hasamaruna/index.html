@@ -40,7 +40,7 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 12px;font-weight:
 .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff8fb0,#ff5c8a);transition:width .2s}
 .stage{position:relative;aspect-ratio:16/10;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(80,20,60,.25);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @media(max-width:600px){.stage{aspect-ratio:4/5}}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(40,15,45,.55);color:#fff;text-align:center}
 .ov[hidden]{display:none}
 .ov.art{align-items:end;background:linear-gradient(180deg,rgba(40,15,45,0) 35%,rgba(40,15,45,.82) 78%),url(title.webp) center 24%/cover}
@@ -154,13 +154,16 @@ function setMute(v){muted=v;try{localStorage.setItem('totoiGuardMute',v?'1':'0')
   $('snd').textContent=v?'音：オフ':'音：オン';$('snd').setAttribute('aria-pressed',String(!v));
   if(master)master.gain.setTargetAtTime(v?0:1,ac.currentTime,.03)}
 $('snd').onclick=()=>setMute(!muted);setMute(muted);
+/* タブやアプリを切り替えている間は音を止める（ゲームは自動で止まる） */
+document.addEventListener('visibilitychange',()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
 function reset(){score=0;breaches=0;combo=0;gauge=100;time=LIMIT;elapsed=0;foes=[];parts=[];texts=[];hearts=[];spawnT=.6;react=0;st='play';$('start').hidden=true;$('over').hidden=true}
 function begin(){ensureAudio();reset();music('play',true)}
 $('go').onclick=begin;$('again').onclick=begin;
 let shareText='',shareBlob=null,shareInfo=null;
 const URL0='https://ai-kaishain-lab.github.io/hasamaruna/';
 /* シェア用の結果画像（1200×630）：結末の絵＋見出し・スコア・称号・URL */
-async function makeCard(o){
+async function makeCard(o){try{return await drawCard(o)}catch(e){return null}}
+async function drawCard(o){
   try{await document.fonts.load('800 40px "M PLUS Rounded 1c"')}catch(e){}
   const c=document.createElement('canvas');c.width=1200;c.height=630;const g=c.getContext('2d');
   const im=img['end-'+o.tier];
@@ -172,7 +175,7 @@ async function makeCard(o){
   const txt=(s,x,y,z,col,al)=>{g.font=F(z);g.textAlign=al||'left';g.lineWidth=Math.max(4,z/7);g.strokeStyle='rgba(40,10,40,.85)';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)};
   /* 左上：タイトルの帯 */
   g.font=F(30);const tw=g.measureText('百合の間に挟まるな！').width;
-  g.fillStyle='rgba(255,111,145,.92)';g.beginPath();g.roundRect(32,30,tw+44,58,29);g.fill();
+  g.fillStyle='rgba(255,111,145,.92)';g.beginPath();if(g.roundRect)g.roundRect(32,30,tw+44,58,29);else g.rect(32,30,tw+44,58);g.fill();
   g.fillStyle='#fff';g.textAlign='left';g.fillText('百合の間に挟まるな！',54,70);
   /* 下：結末・称号（左）とスコア（右） */
   txt(o.head,56,520,64,'#ffffff');
@@ -192,7 +195,9 @@ $('share').onclick=async()=>{
     try{
       if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:shareText+'\n'+URL0});return}
       await navigator.share({text:shareText,url:URL0});return;
-    }catch(e){if(e&&e.name==='AbortError')return}
+    }catch(e){if(e&&e.name==='AbortError')return;
+      /* スマホで共有シートが使えなかったときは、画像の保存を案内する（PC向けの貼り付け案内は出さない） */
+      $('save').hidden=!shareBlob;note(shareBlob?'下の「結果の画像を保存」から画像を保存して、投稿に添付してください。':'この端末ではシェアできませんでした。');return}
   }
   /* PC：画像をクリップボードにコピーしてから、コメント入りのX投稿画面を開く（画像は貼り付けで添付） */
   let copied=false;
@@ -284,6 +289,8 @@ function finish(){
   $('share').textContent='結果をシェア';note('');$('save').hidden=touch;
   setBlob(null);shareInfo={tier,head:END[tier][0],rank:rk,score};
   const me=shareInfo;makeCard(me).then(b=>{if(shareInfo===me)setBlob(b)});
+  /* 叩いている指がそのまま「もう一回」に当たって結果を見逃さないよう、少しのあいだボタンを効かなくする */
+  $('again').disabled=$('share').disabled=true;setTimeout(()=>{$('again').disabled=$('share').disabled=false},800);
   $('over').hidden=false;music(tier,false);
 }
 

@@ -267,7 +267,7 @@ function addPlayer(){
   S.players.push(v); $('nameInput').value=''; renderChips(); $('nameInput').focus();
 }
 $('addBtn').onclick = addPlayer;
-$('nameInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addPlayer(); }});
+$('nameInput').addEventListener('keydown',e=>{ if(e.isComposing||e.keyCode===229) return; if(e.key==='Enter'){ e.preventDefault(); addPlayer(); }});
 $('chips').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; S.players.splice(+b.dataset.i,1); renderChips(); };
 function renderMode(){ $('modeDesc').textContent = MODES[S.mode].desc; }
 $('modeSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return;
@@ -279,8 +279,8 @@ $('startBtn').onclick = ()=>{ S.round=0; S.stars={}; S.players.forEach(p=>S.star
 
 /* ---- お題 ---- */
 function pickTopic(){
-  let pool = TOPICS.filter(t=>!S.used.has(t));
-  if(!pool.length){ S.used=new Set(); pool=TOPICS.slice(); }
+  let pool = TOPICS.filter(t=>!S.used.has(t)&&t!==S.topic);
+  if(!pool.length){ S.used=new Set(); pool=TOPICS.filter(t=>t!==S.topic); }
   S.topic = pool[Math.floor(Math.random()*pool.length)];
   $('topicText').textContent = S.topic;
 }
@@ -290,7 +290,8 @@ function startRound(){
 }
 $('shuffleTopic').onclick = pickTopic;
 $('useCustom').onclick = ()=>{ const v=$('customTopic').value.trim(); if(v){ S.topic=v; $('topicText').textContent=v; } };
-$('topicGo').onclick = ()=>{ S.used.add(S.topic); S.turn=0; S.answers=[]; S.order=shuffle(S.players); toPass(); };
+$('topicGo').onclick = ()=>{ const c=$('customTopic').value.trim(); if(c) S.topic=c;
+  S.used.add(S.topic); S.turn=0; S.answers=[]; S.order=shuffle(S.players); toPass(); };
 
 /* ---- 受け渡しと回答 ---- */
 function toPass(){
@@ -298,6 +299,8 @@ function toPass(){
   $('passName').textContent = name + ' さん';
   $('passProgress').innerHTML = S.order.map((_,i)=>`<i class="${i<S.turn?'done':''}"></i>`).join('');
   show('s-pass');
+  // 「回答して画面を隠す」と同じ位置にあるため、二度押しで次の人の入力画面が開かないよう少しだけ押せなくする
+  $('passGo').style.pointerEvents='none'; setTimeout(()=>{ $('passGo').style.pointerEvents=''; },400);
 }
 $('passGo').onclick = ()=>{
   $('inputWho').textContent = S.order[S.turn] + ' さんの回答';
@@ -361,7 +364,7 @@ function showResult(){
   $('resultLead').textContent = MODES[S.mode].lead;
   const list = S.players.slice().sort((a,b)=>S.stars[b]-S.stars[a]);
   const top = S.stars[list[0]];
-  $('ranking').innerHTML = list.map((p,i)=>`<div class="rank ${S.stars[p]===top&&top>0?'top':''}"><span class="no">${i+1}</span><span class="nm">${esc(p)}</span><span class="st">${S.stars[p]>5?'★×'+S.stars[p]:('★'.repeat(S.stars[p])||'－')}</span></div>`).join('');
+  $('ranking').innerHTML = list.map((p,i)=>`<div class="rank ${S.stars[p]===top&&top>0?'top':''}"><span class="no">${1+list.filter(q=>S.stars[q]>S.stars[p]).length}</span><span class="nm">${esc(p)}</span><span class="st">${S.stars[p]>5?'★×'+S.stars[p]:('★'.repeat(S.stars[p])||'－')}</span></div>`).join('');
   $('nextRound').textContent = last ? '同じメンバーでもう1回' : '次のラウンドへ';
   $('restart').style.display = last ? '' : 'none';
   show('s-result');

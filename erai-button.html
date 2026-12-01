@@ -399,15 +399,17 @@ h1 {
       actx.decodeAudioData(u.buffer, function (buf) { buffers[v + "_" + k] = buf; }, function () {});
     });
   }
+  var sayId = 0;
   function say(clip) {
+    var id = ++sayId;
     if (mode === "off") return;
     var key = mode + "_" + clip;
     initAudio();
     if (!actx) return;
     loadVoice(mode);
-    if (actx.state === "suspended") actx.resume();
+    if (actx.state !== "running" && actx.state !== "closed") actx.resume();
     var buf = buffers[key];
-    if (!buf) { setTimeout(function () { if (buffers[key] && mode + "_" + clip === key) say(clip); }, 150); return; }
+    if (!buf) { setTimeout(function () { if (id === sayId && buffers[key] && mode + "_" + clip === key) say(clip); }, 150); return; }
     try { if (playing) playing.stop(); } catch (e) {}
     var src = actx.createBufferSource();
     src.buffer = buf;
@@ -435,7 +437,7 @@ h1 {
   function saveCount(n) {
     try { localStorage.setItem(todayKey(), String(n)); } catch (e) {}
   }
-  var count = loadCount();
+  var count = loadCount(), curKey = todayKey();
   countEl.textContent = count;
 
   function tierIndex(n) {
@@ -493,6 +495,8 @@ h1 {
   function press() {
     if (reverse > 0) { pressReverse(); return; }
     fatigue++;
+    var k = todayKey();
+    if (k !== curKey) { curKey = k; count = loadCount(); }
     count++;
     countEl.textContent = count;
     saveCount(count);
@@ -512,6 +516,11 @@ h1 {
   }
 
   btn.addEventListener("click", press);
+  // iOS Safari では :active が付かないことがあるため、押している間は .down で沈んだ見た目にする
+  btn.addEventListener("pointerdown", function () { btn.classList.add("down"); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) {
+    btn.addEventListener(t, function () { btn.classList.remove("down"); });
+  });
 })();
 </script>
 </body>

@@ -121,7 +121,7 @@ showBest();
 let AC=null,soundOn=true;
 function initAudio(){try{
   if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();}
-  if(AC.state==='suspended')AC.resume();
+  if(AC.state!=='running'&&AC.state!=='closed')AC.resume();
   const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);
 }catch(e){}}
 function noise(dur){const n=Math.max(1,Math.floor(AC.sampleRate*dur)),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
@@ -214,7 +214,7 @@ function showResult(outcome,reaction){
   let ms='',note='';
   const sw=R.cfg.swing;
   if(reaction!=null&&outcome!=='sync'&&outcome!=='fooled'){
-    ms=`振り出しから ${reaction} ms で挟んだ（刀が届くまで ${sw} ms）`;
+    ms=(reaction<0?`振り出しの ${-reaction} ms 前に閉じた`:`振り出しから ${reaction} ms で挟んだ`)+`（刀が届くまで ${sw} ms）`;
   }else if(outcome==='late'){ms=`刀が届くまで ${sw} ms`;}
   if(outcome==='ok'&&reaction<150)note='見てからでは間に合わない速さ。動きを読んで受けた';
   else if(outcome==='ok')note='振り出しを見てから反応して受けた';
@@ -237,7 +237,7 @@ function showEnd(){
   const score=results.filter(r=>r.outcome==='ok').length;
   if(score>getBest())setBest(score);
   const verdict=score===5?'達人。最後の一太刀まで読み切った':score>=3?'免許皆伝まで、あと一歩':score>=1?'見てから動くと、こうなる':'人間の反応速度の壁を体感した';
-  const rows=results.map(r=>`<tr><td>${r.name}</td><td class="r">${(r.swing/1000).toFixed(2)}秒</td><td>${MSG[r.outcome][0]}</td><td class="r">${r.reaction!=null?r.reaction+' ms':'―'}</td></tr>`).join('');
+  const rows=results.map(r=>`<tr><td>${r.name}</td><td class="r">${(r.swing/1000).toFixed(2)}秒</td><td>${MSG[r.outcome][0]}</td><td class="r">${r.reaction!=null&&r.reaction>=0?r.reaction+' ms':'―'}</td></tr>`).join('');
   const last=results[results.length-1];
   $('end').innerHTML=`<div class="wrap">
    <div class="score">${score}<small> / 5 本</small></div>
@@ -264,6 +264,8 @@ function showEnd(){
   });
 }
 $('startBtn').addEventListener('click',startGame);
+// タブ／アプリ切替でラウンド中に離れたら、その太刀は無効にして戻ったときに最初からやり直す
+document.addEventListener('visibilitychange',()=>{if(state!=='round')return;if(document.hidden){if(R&&!R.resolved)R=null;}else if(!R)startRound();});
 
 /* ---------- drawing ---------- */
 let VIEW={Z:1,oy:0,ox:0};
