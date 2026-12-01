@@ -292,8 +292,8 @@ var PRICE_Q = [
    trivia:"2026年3月に351円から373円へ値上がりしました。約3年ぶりの値上げです。もう「ちょっといいアイス」とは言いにくい値段かもしれません。"},
   {emoji:"🍙", cat:"セブン-イレブン", name:"手巻おにぎり 炭火焼熟成紅しゃけ", desc:"1個・店頭価格（税込・地域により異なります）", answer:199, min:80, max:400, unit:"円",
    trivia:"同じセブンの「手巻おにぎり しゃけ」は138円。紅しゃけを選ぶだけで60円ほど高くなります。高いおにぎりは300円を超えるものもあります。"},
-  {emoji:"🥤", cat:"自動販売機", name:"コカ・コーラ 500ml ペットボトル", desc:"自販機での販売価格の目安", answer:200, min:80, max:350, unit:"円",
-   trivia:"2022年に160円から180円、2025年10月には200円になりました。3年で40円の値上がり。自販機の「200円」に二度見した人も多いはずです。"},
+  {emoji:"🥤", cat:"自動販売機", name:"コカ・コーラ 500ml ペットボトル", desc:"自販機での販売価格の目安", answer:220, min:80, max:350, unit:"円",
+   trivia:"2022年に160円から180円、2025年10月に200円、2026年9月には220円になりました。4年で60円の値上がり。自販機の「220円」に二度見した人も多いはずです。"},
   {emoji:"🍟", cat:"カルビー", name:"ポテトチップス うすしお味（55g）", desc:"1袋・スーパーでの店頭価格の目安（税込）", answer:170, min:60, max:350, unit:"円",
    trivia:"2026年は2月・6月・9月と、1年に3回も値上げや内容量の見直しがありました。量が減って値段は上がる「実質値上げ」の代表例です。"},
   {emoji:"🍫", cat:"ロッテ", name:"ガーナミルクチョコレート（板チョコ1枚）", desc:"希望小売価格（税込）", answer:227, min:50, max:350, unit:"円",
@@ -506,7 +506,7 @@ function showGuess(){
   $('rangeMax').textContent = winHi+q.unit;
   $('guessUnit').textContent = ' '+q.unit;
   $('numUnit').textContent = q.unit;
-  var start = Math.round((winLo+winHi)/2);
+  var start = winLo + Math.round(Math.random()*(winHi-winLo)); // 最初の値は範囲内のランダムな位置（真ん中に置くと正解の手がかりになる）
   currentGuess = start;
   r.value=start; $('guessNum').value=start; $('guessVal').textContent=start;
   // quick chips
