@@ -26,6 +26,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#17181c);--ink:light-dark(#24262b,#f1efe9);--sub:light-dark(#6b6a66,#a9a7a0);--go:#2fbf71;--warn:#ff7a45;--card:light-dark(#ffffff,#24262c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+/* ダブルタップで画面が拡大しないように（ピンチでの拡大縮小とスクロールは残す） */
+html{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1000px;margin:0 auto;padding:14px max(3vw,12px) 40px}
 h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 10px;font-weight:800}
