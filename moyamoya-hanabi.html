@@ -68,7 +68,7 @@
 <div id="hint">
   <h1>モヤモヤ花火</h1>
   <p style="font-size:18px;font-weight:700;opacity:.9;margin-bottom:10px">吐き出して、スッキリ。</p>
-  <p>こすって、連打して。何本の指でもOK。<br>連打や長押しで溜めると、大きく開きます。<br>ゲージが満タンになったら、ひと息つきましょう。</p>
+  <p>こすって、連打して。何本の指でもOK。<br>ゲージが満タンになったら、ひと息つきましょう。</p>
 </div>
 
 <div id="combo"></div>
@@ -508,19 +508,49 @@
 
   let finaleTimers = [];
   // ---- 溜め ----
-  // 連打：1タップごとに少し溜まる → 連打が止まったら（約0.3秒）開く
-  // 長押し：指を置いたまま動かさないと溜まる → 離した瞬間に開く
+  // 連打：1タップごとに「連打の溜め」が少し溜まる → 連打が止まったら（約0.3秒）開く
+  // 長押し：指ごとに別々に溜まる → 離した瞬間にその場で開く
+  // 隠し要素：溜めたまま引っぱる（パチンコ）／2本の溜めを近づけて合体／はじく（流れ星）
   let charge = 0, cx = 0, cy = 0, cHue = 0, pendingAt = 0;
   const TAP_CHARGE = 0.07, HOLD_RATE = 0.8, HOLD_DELAY = 180, MIN_FIRE = 0.18;
+  const PULL_MIN = 0.35, MERGE_MIN = 0.15, MERGE_DIST = 70, Q_MAX = 1.6;
   function fire(){
-    pendingAt = 0; humStop();
+    pendingAt = 0;
     if (!calm && !finale && charge >= MIN_FIRE){
       bigBurst(cx, cy, charge, cHue);
       energy += 4 + charge * 14; updateHud(); checkFull();
     }
     charge = 0;
   }
-  const holding = () => { for (const p of pointers.values()) if (p.still) return true; return false; };
+  // 長押しの溜めを開く（合体していれば二段咲き）
+  function fireHold(x, y, q, h, merged){
+    if (calm || finale || q < MIN_FIRE) return;
+    bigBurst(x, y, Math.min(1, q), h);
+    if (merged) setTimeout(() => { if (!calm) bigBurst(x, y, 0.5, h + 180, 0.6); }, 180);
+    energy += 4 + Math.min(1, q) * 14 + (merged ? 6 : 0); updateHud(); checkFull();
+  }
+  // パチンコ：引っぱった反対方向へ光の玉が飛び、着いた先で開く
+  function sling(p){
+    const dx = p.ax - p.x, dy = p.ay - p.y, d = Math.hypot(dx, dy);
+    if (d < 30){ fireHold(p.ax, p.ay, p.hc, p.hue, p.merged); return; }
+    const reach = Math.min(Math.max(W, H) * 0.9, 80 + d * 3.2);
+    const m = Math.min(W, H) * 0.18;
+    const x1 = Math.max(m, Math.min(W - m, p.ax + dx / d * reach));
+    const y1 = Math.max(m, Math.min(H - m, p.ay + dy / d * reach));
+    launches.push({x0: p.ax, y0: p.ay, x: x1, ty: y1, q: Math.min(1, p.hc), dur: 0.25 + reach / 1600,
+      dens: 1, h: p.hue, t: 0, merged: p.merged});
+    whistle(0.3);
+    energy += Math.min(1, p.hc) * 14 + (p.merged ? 6 : 0); updateHud();
+  }
+  // 流れ星：はじいた方向に走りながらパラパラと開く
+  const meteors = [];
+  function meteor(x, y, vx, vy){
+    meteors.push({x, y, vx, vy, t: 0, acc: 0, h: Math.random() * 360});
+    if (meteors.length > 6) meteors.shift();
+    sparkle();
+    energy += 2; updateHud(); checkFull();
+  }
+  const holders = () => { const a = []; for (const p of pointers.values()) if ((p.still || p.pull) && p.hc > 0 && !p.absorbed) a.push(p); return a; };
 
   // ---- pointer input ----
   cv.addEventListener('pointerdown', e => {
@@ -529,7 +559,8 @@
     initAudio(); act();
     try { cv.setPointerCapture(e.pointerId); } catch(_){}
     const now = performance.now();
-    pointers.set(e.pointerId, {x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, down: now, lt: now, still: true, acc: 0});
+    pointers.set(e.pointerId, {x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, down: now, lt: now,
+      still: true, acc: 0, hc: 0, hue: Math.random() * 360, pull: false, merged: false, absorbed: false});
     pendingAt = 0;
     if (charge <= 0) cHue = Math.random() * 360;
     charge = Math.min(1, charge + TAP_CHARGE);
@@ -544,10 +575,17 @@
     const now = performance.now();
     const x0 = p.x, y0 = p.y, dt = now - p.lt;
     p.x = e.clientX; p.y = e.clientY; p.lt = now;
-    if (p.still && Math.hypot(p.x - p.sx, p.y - p.sy) > 18){   // 動かしたら「こする」扱い（このタップ分の溜めは戻す）
+    if (p.pull) return;                                   // 引っぱり中は線を描かない
+    if (p.still && Math.hypot(p.x - p.sx, p.y - p.sy) > 18){
+      if (p.hc >= PULL_MIN && !p.absorbed){               // 溜めてから動かした → 引っぱり（パチンコ）
+        p.still = false; p.pull = true; p.ax = p.sx; p.ay = p.sy;
+        return;
+      }
+      // 動かしたら「こする」扱い（このタップ分の溜めは戻す）
       p.still = false; charge = Math.max(0, charge - TAP_CHARGE);
+      if (p.hc > 0){ charge = Math.max(charge, p.hc); p.hc = 0; pendingAt = now + 320; }
     }
-    if (p.still){ cx = p.x; cy = p.y; return; }
+    if (p.still){ return; }
     trail(x0, y0, p.x, p.y, dt); scratch(d);
     // 輪っか判定用に軌跡を記録（6px ごと・直近1.5秒まで）
     if (!p.path) p.path = [{x: x0, y: y0, t: now}];
@@ -572,10 +610,18 @@
     const p = pointers.get(e.pointerId);
     pointers.delete(e.pointerId);
     if (!p || calm || finale) return;
-    if (holding()) return;                 // ほかの指がまだ溜めている
-    const now = performance.now();
-    if (p.still && now - p.down > 260){ cx = p.x; cy = p.y; fire(); }   // 長押し → 離した瞬間に開く
-    else if (charge > 0) pendingAt = now + 320;                          // 連打 → 次のタップを少し待つ
+    const now = performance.now(), dur = now - p.down;
+    if (p.pull){ sling(p); return; }
+    if (p.still && p.hc > 0 && !p.absorbed){
+      if (dur > 260){ fireHold(p.x, p.y, p.hc, p.hue, p.merged); return; }
+      charge = Math.max(charge, p.hc);                    // 溜め始めてすぐ離した → 連打の溜めに戻す
+    }
+    if (!p.still){
+      // はじき：短い時間で速く動かして離した
+      const fx = p.x - p.sx, fy = p.y - p.sy, fd = Math.hypot(fx, fy), v = fd / Math.max(dur, 1);
+      if (dur < 260 && fd > 40 && v > 1.0){ const sp0 = Math.min(1300, v * 1000 * 0.6); meteor(p.x, p.y, fx / fd * sp0, fy / fd * sp0); }
+    }
+    if (charge > 0) pendingAt = now + 320;                // 連打 → 次のタップを少し待つ
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
@@ -660,7 +706,7 @@
     calm = false; finale = false; energy = 0; total = 0; combo = 0; maxCombo = 0;
     charge = 0; pendingAt = 0; humStop();
     sp.forEach(p => p.on = false); st.forEach(s => s.on = false);
-    flashes.length = 0; rings.length = 0; launches.length = 0; chains.length = 0;
+    flashes.length = 0; rings.length = 0; launches.length = 0; chains.length = 0; meteors.length = 0;
     finaleTimers.forEach(clearTimeout); finaleTimers = [];
     calmEl.classList.remove('show');
     updateHud();
@@ -668,6 +714,31 @@
   $('againBtn').addEventListener('click', resetAll);
   restBtn.addEventListener('click', () => { if (!finale){ finale = true; startCalm(); } });
 
+  function drawCharge(x, y, q, h, held, now, dt){
+    const hb = hueBucket(h), qq = Math.min(q, 1);
+    const pulse = 0.85 + 0.15 * Math.sin(now * 0.008 * (1 + q * 2.5));
+    const r = (26 + q * 95) * pulse;
+    ctx.globalAlpha = Math.min(1, 0.2 + 0.55 * q);
+    ctx.drawImage(sprites[hb], x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = Math.min(1, 0.35 + 0.4 * q);
+    const r2 = r * 0.35;
+    ctx.drawImage(sprites[hb], x - r2, y - r2, r2 * 2, r2 * 2);
+    ctx.globalAlpha = 1;
+    if (held && Math.random() < dt * (25 + q * 70)){
+      const a = Math.random() * Math.PI * 2, dist = 40 + q * 80, life = 0.35;
+      spark(x + Math.cos(a) * dist, y + Math.sin(a) * dist,
+        -Math.cos(a) * dist / life, -Math.sin(a) * dist / life, life,
+        1.2 + q * 1.5, 0.8, h + Math.random() * 30 - 15, 0, 0, false);
+    }
+    ctx.strokeStyle = `hsla(${h},100%,80%,${0.15 + 0.5 * qq})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, 18 + qq * 70, -Math.PI / 2, -Math.PI / 2 + qq * Math.PI * 2); ctx.stroke();
+    if (q > 1){   // 合体して満タンを超えた分は外側にもう1本
+      const over = (q - 1) / (Q_MAX - 1);
+      ctx.strokeStyle = `hsla(${h + 180},100%,80%,0.7)`;
+      ctx.beginPath(); ctx.arc(x, y, 96, -Math.PI / 2, -Math.PI / 2 + over * Math.PI * 2); ctx.stroke();
+    }
+  }
   // ---- loop ----
   let prev = performance.now();
   function loop(){
@@ -678,14 +749,34 @@
       restBtn.classList.add('show');
     }
 
-    // 溜め：動かさずに置いている指があれば溜まる
-    let held = false;
+    // 溜め：動かさずに置いている指（と引っぱり中の指）は、指ごとに溜まる
     if (!calm && !finale){
+      let anyHold = false, maxQ = 0;
       for (const p of pointers.values()){
-        if (p.still && now - p.down > HOLD_DELAY){ held = true; cx = p.x; cy = p.y; }
+        if (p.absorbed || !(p.still || p.pull) || now - p.down <= HOLD_DELAY) continue;
+        if (p.hc === 0 && charge > 0){ p.hc = charge; p.hue = cHue; charge = 0; }   // 連打の溜めを引き継ぐ
+        p.hc = Math.min(p.merged ? Q_MAX : 1, p.hc + dt * HOLD_RATE);
+        anyHold = true; maxQ = Math.max(maxQ, p.hc);
       }
-      if (held){ charge = Math.min(1, charge + dt * HOLD_RATE); act(); humUpdate(charge); }
-      else humStop();
+      // 合体：溜めている2本の指を近づけると1つになる
+      const hs = holders();
+      for (let a = 0; a < hs.length; a++) for (let b = a + 1; b < hs.length; b++){
+        const A = hs[a], B = hs[b];
+        if (A.absorbed || B.absorbed || A.hc < MERGE_MIN || B.hc < MERGE_MIN) continue;
+        if (Math.hypot(A.x - B.x, A.y - B.y) > MERGE_DIST) continue;
+        A.hc = Math.min(Q_MAX, A.hc + B.hc); A.merged = true;
+        A.hue = (A.hue + B.hue) / 2 + (Math.abs(A.hue - B.hue) > 180 ? 180 : 0);
+        B.absorbed = true; B.hc = 0; B.pull = false;
+        A.pull = false; A.still = true; A.sx = A.x; A.sy = A.y;   // 合体した位置から溜め直し（さらに引っぱれる）
+        const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+        flash(mx, my, 70, 0.3, A.hue); ring(mx, my, 90, 0.4, A.hue, 3);
+        for (let k = 0; k < 30; k++){
+          const an = Math.random() * Math.PI * 2, v = 80 + Math.random() * 120;
+          spark(mx, my, Math.cos(an) * v, Math.sin(an) * v, 0.4, 1.6, 1, A.hue + Math.random() * 60 - 30, 3, 0, false);
+        }
+        chainNote(9); chainNote(12);
+      }
+      if (anyHold){ act(); humUpdate(Math.min(1, maxQ)); } else humStop();
       if (pendingAt && now >= pendingAt && pointers.size === 0) fire();
     }
 
@@ -727,7 +818,11 @@
       ctx.globalAlpha = 0.9;
       ctx.drawImage(sprites[hueBucket(L.h)], x - 7, y - 7, 14, 14);
       ctx.globalAlpha = 1;
-      if (u >= 1){ launches.splice(i, 1); bigBurst(x, y, L.q, L.h, L.dens); }
+      if (u >= 1){
+        launches.splice(i, 1); bigBurst(x, y, L.q, L.h, L.dens);
+        if (L.merged) setTimeout(() => { if (!calm) bigBurst(x, y, 0.5, L.h + 180, 0.6); }, 180);
+        checkFull();
+      }
     }
     // 火花
     for (let i = 0; i < MAX_SPARKS; i++){
@@ -765,26 +860,57 @@
       ctx.lineWidth = g.w * k;
       ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2); ctx.stroke();
     }
-    // 溜めの光：指の周りがじわっと光り、光の粒が吸い込まれていく
-    if (charge > 0 && !calm && !finale){
-      const q = charge, hb = hueBucket(cHue);
-      const pulse = 0.85 + 0.15 * Math.sin(now * 0.008 * (1 + q * 2.5));
-      const r = (26 + q * 95) * pulse;
-      ctx.globalAlpha = 0.2 + 0.55 * q;
-      ctx.drawImage(sprites[hb], cx - r, cy - r, r * 2, r * 2);
-      ctx.globalAlpha = 0.35 + 0.4 * q;
-      const r2 = r * 0.35;
-      ctx.drawImage(sprites[hb], cx - r2, cy - r2, r2 * 2, r2 * 2);
-      ctx.globalAlpha = 1;
-      if (held && Math.random() < dt * (25 + q * 70)){
-        const a = Math.random() * Math.PI * 2, dist = 40 + q * 80, life = 0.35;
-        spark(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist,
-          -Math.cos(a) * dist / life, -Math.sin(a) * dist / life, life,
-          1.2 + q * 1.5, 0.8, cHue + Math.random() * 30 - 15, 0, 0, false);
+    // 流れ星
+    for (let i = meteors.length - 1; i >= 0; i--){
+      const m = meteors[i];
+      m.t += dt;
+      const f = Math.exp(-1.6 * dt);
+      m.vx *= f; m.vy = m.vy * f + 120 * dt;
+      const ddx = m.vx * dt, ddy = m.vy * dt;
+      m.x += ddx; m.y += ddy; m.acc += Math.hypot(ddx, ddy);
+      // 画面の端に当たったら跳ね返る
+      if (m.x < 8 || m.x > W - 8){ m.vx *= -0.7; m.x = Math.max(8, Math.min(W - 8, m.x)); m.h += 60; }
+      if (m.y < 8 || m.y > H - 8){ m.vy *= -0.7; m.y = Math.max(8, Math.min(H - 8, m.y)); m.h += 60; }
+      for (let k = 0; k < 3; k++){
+        const r = Math.random();
+        spark(m.x - ddx * r, m.y - ddy * r, -m.vx * 0.1 + (Math.random() - 0.5) * 40, -m.vy * 0.1 + (Math.random() - 0.5) * 40,
+          0.35 + Math.random() * 0.25, 1.4, 0.9, m.h + Math.random() * 40 - 20, 3, 40, false);
       }
-      ctx.strokeStyle = `hsla(${cHue},100%,80%,${0.15 + 0.5 * q})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(cx, cy, 18 + q * 70, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(sprites[hueBucket(m.h)], m.x - 9, m.y - 9, 18, 18);
+      if (m.acc > 70){
+        m.acc = 0; m.h += 25;
+        for (let k = 0; k < 10; k++){
+          const an = Math.random() * Math.PI * 2, v = 40 + Math.random() * 80;
+          spark(m.x, m.y, Math.cos(an) * v, Math.sin(an) * v, 0.4 + Math.random() * 0.3, 1.5, 1, m.h + Math.random() * 30 - 15, 3, 50, false);
+        }
+      }
+      const out = m.x < -60 || m.x > W + 60 || m.y < -60 || m.y > H + 60;
+      if (out || m.t > 1.3 || Math.hypot(m.vx, m.vy) < 120){
+        meteors.splice(i, 1);
+        if (!out){ tapBurst(m.x, m.y, 8, m.h); sparkle(); }
+      }
+    }
+    // 溜めの光：指の周りがじわっと光り、光の粒が吸い込まれていく
+    if (!calm && !finale){
+      if (charge > 0) drawCharge(cx, cy, charge, cHue, false, now, dt);
+      for (const p of pointers.values()){
+        if (p.absorbed || p.hc <= 0) continue;
+        if (p.pull){
+          // 引っぱり：ゴムのような線と、飛んでいく向きのうっすらした目印
+          const dx = p.ax - p.x, dy = p.ay - p.y, d = Math.hypot(dx, dy) || 1;
+          ctx.strokeStyle = `hsla(${p.hue},100%,80%,0.55)`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(p.ax, p.ay); ctx.lineTo(p.x, p.y); ctx.stroke();
+          const len = Math.min(Math.max(W, H) * 0.9, 80 + d * 3.2) * 0.35;
+          ctx.setLineDash([4, 8]);
+          ctx.strokeStyle = `hsla(${p.hue},100%,80%,0.3)`; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(p.ax, p.ay); ctx.lineTo(p.ax + dx / d * len, p.ay + dy / d * len); ctx.stroke();
+          ctx.setLineDash([]);
+          drawCharge(p.ax, p.ay, p.hc, p.hue, true, now, dt);
+        } else {
+          drawCharge(p.x, p.y, p.hc, p.hue, true, now, dt);
+        }
+      }
     }
     requestAnimationFrame(loop);
   }
