@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<!-- © 2026 会社員のAI実験室 https://ai-kaishain-lab.github.io/ -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>サル山のマウント｜会社員のAI実験室</title>
+<meta name="description" content="サル山商事の同期・カオルは、自慢するたびに足元の山（マウント）が伸びていく。受け流す・張り合う・へりくだるの3択で、全8問の平和なランチを目指すミニゲーム。エンディングは8種類。会社員のAI実験室がAIと作りました。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="サル山のマウント｜会社員のAI実験室">
+<meta property="og:description" content="自慢は積もって、山になる。受け流すか、張り合うか、へりくだるか。全8問の平和なランチを目指そう。">
+<meta property="og:url" content="https://ai-kaishain-lab.github.io/saruyama/">
+<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-saruyama.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ゆるいギャグ。自慢＝マウント＝山のダジャレで笑わせる
+   IDEA: 自慢するほど足元の山が伸びる。受け流すと崩れる
+   PICTURE: 空と地面の断面図。二匹の山（と穴）が上下する。結果はMuseの絵
+   COLOUR/TYPE: ホットピンク地＋空色の舞台＋黄色の差し色／Dela Gothic One＋M PLUS Rounded
+   LAYOUT: スマホ縦1カラム。上に標高、中央に山、下にセリフと3択 */
+:root{color-scheme:light dark;--bg:light-dark(#ff5c93,#2a0f22);--ink:light-dark(#1d0f33,#fff1f6);--card:light-dark(#fff,#3d1a33);--cardink:light-dark(#1d0f33,#fff1f6);--acc:#ffd23f;--line:light-dark(#1d0f33,#ffb3cd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+/* ダブルタップで画面が拡大しないように（ピンチでの拡大縮小とスクロールは残す） */
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;font-weight:500;overflow-x:clip;min-height:100svh}
+.wrap{max-width:480px;margin:0 auto;padding:14px 14px 24px;min-height:100svh;display:flex;flex-direction:column}
+h1{font:400 clamp(34px,10vw,48px)/1.05 "Dela Gothic One",sans-serif;margin:8px 0 4px;text-wrap:balance}
+.sub{font-weight:800;margin:0 0 10px}
+.top{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px}
+.scene{width:100%;aspect-ratio:360/250;border:2.5px solid #1d0f33;border-radius:18px;overflow:hidden;background:#bfe9ff;display:block}
+.alt{display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-top:4px}
+.bub{position:relative;background:var(--card);color:var(--cardink);border:2.5px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:8px;font-weight:800;min-height:64px}
+.bub small{display:block;font-size:13px;opacity:.7}
+.me{align-self:flex-end;background:var(--acc);color:#1d0f33;border:2.5px solid #1d0f33;border-radius:16px 16px 4px 16px;padding:8px 12px;margin-top:8px;max-width:90%;font-weight:800;display:none}
+.re{align-self:flex-start;background:#fff;color:#1d0f33;border:2.5px dashed #1d0f33;border-radius:16px 16px 16px 4px;padding:8px 12px;margin-top:6px;max-width:90%;font-weight:800;display:none;animation:pop .25s}
+.timer{height:6px;background:rgba(29,15,51,.2);border-radius:99px;margin:10px 0 8px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--ink);width:100%}
+.ch{display:grid;gap:8px;margin-top:auto}
+button,.btn{font:inherit;font-weight:800;min-height:48px;border-radius:14px;border:2.5px solid #1d0f33;background:var(--card);color:var(--cardink);padding:10px 14px;text-align:left;cursor:pointer;box-shadow:0 4px 0 #1d0f33;transition:transform .08s;text-decoration:none;display:block}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #1d0f33}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+.go{background:var(--acc);color:#1d0f33;text-align:center;font-size:18px;width:100%}
+.rules{background:var(--card);color:var(--cardink);border:2.5px solid var(--line);border-radius:16px;padding:10px 16px;margin:10px 0;font-size:15px}
+.rules p{margin:4px 0}
+.hide{display:none!important}
+.res h2{font:400 clamp(28px,8vw,38px)/1.1 "Dela Gothic One",sans-serif;margin:6px 0;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0;text-align:center}
+.stats div{background:var(--card);color:var(--cardink);border:2px solid var(--line);border-radius:12px;padding:6px 2px;font-size:13px}
+.stats b{display:block;font-size:22px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row>*{text-align:center}
+.log{background:#fffbe6;color:#1d0f33;border:2.5px solid #1d0f33;border-radius:6px;padding:10px 14px;margin-top:10px;box-shadow:4px 4px 0 #1d0f33}
+.lh{font:400 18px/1.2 "Dela Gothic One",sans-serif;margin:0 0 6px;border-bottom:2px dashed #1d0f33;padding-bottom:6px}
+#log div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dotted rgba(29,15,51,.3);font-size:14px}
+#log b{text-align:right}
+.note{font-size:13px;opacity:.85;margin-top:12px}
+.note a,.back a{color:inherit}
+.back{font-size:14px;font-weight:800;margin:14px 0 0}
+.eimg{position:relative;border:2.5px solid #1d0f33;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:#bfe9ff}
+.eimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.honne{background:#2a1530;color:#fff1f6;border:2.5px solid #1d0f33;border-radius:16px;padding:10px 14px;margin-top:10px;font-weight:800;animation:pop .4s}
+.honne .hl{font-size:12px;opacity:.75;margin:0 0 4px}
+.honne p{margin:4px 0}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="title">
+  <h1>サル山の<br>マウント</h1>
+  <p class="sub">盛られた山は、受け流せば崩れる。</p>
+  <div class="eimg"><img src="img/title.jpg" alt="地層の山の上で得意げなカオルと、弁当を前に苦笑いするプレイヤー"></div>
+  <div class="rules">
+    <p>サル山商事の同期、カオルは、自慢するたびに足元の<b>山（マウント）</b>が伸びていく。</p>
+    <p>うまく<b>受け流す</b>と山が崩れる。<b>張り合う</b>と自分にも山が。<b>へりくだる</b>と地面に潜る。</p>
+    <p>全8問。平和なランチを取り戻そう。</p>
+  </div>
+  <button class="go" id="start">ランチに行く</button>
+  <p class="back"><a href="../tools.html">← 道具箱にもどる</a></p>
+</section>
+
+<section id="play" class="hide" style="display:flex;flex-direction:column;flex:1">
+  <div class="top"><span id="rd">1 / 8</span><span>余裕 <span id="pt">0</span> pt</span></div>
+  <svg class="scene" id="sc" viewBox="0 0 360 250" aria-hidden="true"></svg>
+  <div class="alt"><span>あなた <span id="am">0</span>m</span><span>カオル <span id="ak">0</span>m</span></div>
+  <div class="bub" id="q"></div>
+  <div class="me" id="me"></div>
+  <div class="re" id="re"></div>
+  <div class="timer"><i id="tm"></i></div>
+  <div class="ch" id="ch"></div>
+</section>
+
+<section id="result" class="hide res">
+  <p class="sub" style="margin-top:8px">ランチの結果</p>
+  <h2 id="rt"></h2>
+  <p id="rd2" style="margin:4px 0 8px"></p>
+  <div class="eimg"><img id="ei" alt=""></div>
+  <div class="honne hide" id="hn"><p class="hl">標高0mの人だけが見られる、カオルの本音</p><p id="hv"></p><p>カオル「…張り合わなくていいって、楽だね。パスタおいしい」</p></div>
+  <div class="log"><p class="lh">登山記録</p><div id="log"></div></div>
+  <div class="stats" id="st"></div>
+  <p style="text-align:center;margin:4px 0;font-weight:800">余裕ポイント <span id="rs" style="font:400 32px 'Dela Gothic One',sans-serif"></span></p>
+  <div class="row"><a class="btn" id="share" href="#">Xでシェア</a><button id="copy">結果をコピー</button></div>
+  <button class="go" id="again" style="margin-top:10px">もう一回ランチ</button>
+  <p class="note">登場人物・セリフはすべて架空です。</p>
+  <p class="back"><a href="../tools.html">← 道具箱にもどる</a></p>
+</section>
+
+</div>
+<script>
+{
+// [自慢, 受け流し, 張り合い, へりくだり]
+const Q=[
+["え、まだ同じ部署なの？私もう3回目の異動〜。いろんなとこ見れて楽しいよ〜","いろんな部署を知ってるの心強い！今度案内して","私は異動しすぎて、もう自分の席がわからない","私はまだ自分の部署名をフルで言えない…"],
+["ボーナスで時計買っちゃった〜。あ、こういう話イヤだった？","似合う〜！自分へのご褒美、えらい！","私は腕に時計を3本つけてるよ","私はスマホの時計で生きてる…"],
+["休みの日？朝ヨガして読書会かな〜。ゴロゴロも大事だけどね！","朝から動けるのすごい！ゴロゴロ担当は任せて","私は朝ヨガして夜ヨガして、夢でもヨガしてる","休日は布団と一体化してる…"],
+["AIとかまだ使ってないの？私もう仕事ほぼ全部任せてるよ〜","詳しい人がいて助かる！おすすめ教えて","私はAIにAIを使わせてるよ","AIって…アイスの仲間？"],
+["部長から直接呼ばれちゃってさ〜。ほんと困っちゃう〜","頼られてるね！困ったらいつでも話聞くよ","私は社長に呼ばれすぎて、社長室に私物がある","部長…ってどの人だっけ…"],
+["私なんて全然英語できないよ〜。TOEICも900ちょっとだし","900はすごい！勉強法教えてほしい","私は英語で夢を見るよ（内容は覚えてない）","TOEICって、トーイック？トエイック？"],
+["その服かわいい〜！私も学生のころ、そういうの着てた〜","ありがとう！お気に入りなんだ","これ、パリコレで見たやつ（テレビで）","これ、親戚のおさがり…"],
+["忙しいって言う人ほど段取り悪いよね〜。あ、あなたのことじゃないよ！","わかる〜。段取りのコツ、教えて","私は段取りが良すぎて、明日の仕事も終わってる","段取り…って何を取るんだっけ…"],
+["二次会の幹事、また頼まれちゃって〜。友達多いと大変〜","頼まれるのは人望だね！おつかれさま","私は幹事を頼まれすぎて、幹事の幹事をしてる","私はいつも一次会で帰ってる…"],
+["駅直結のマンション、ほんと便利〜。今どこ住んでるんだっけ？","駅直結いいな〜！雨の日最強だね","うちは家の中に駅がある","うちは駅から歩くと日が暮れる"],
+["昨日エレベーターで社長と一緒になってさ〜。名前覚えられてて焦った〜","すごい！社長なんて言ってた？","私は社長とエレベーターで3往復した","社長の顔、社内報でしか見たことない…"],
+["その企画、私も去年似たの考えてたんだ〜。先越されちゃった、笑","そうなんだ！じゃあ意見もらえると助かる","私は来年の企画まで考えてある（タイトルだけ）","私は今日のランチも決められない…"],
+["連休、ハワイ行ってきた〜。あ、お土産渡すの忘れてた〜","いいなあ！写真見せて","私は連休中、月に行ってた","私は連休、近所のコンビニまで行った"],
+["最近ジム週5で通ってて〜。体が勝手に動いちゃうんだよね〜","週5すごい！続けるコツ教えて","私は通勤を全部スキップで移動してる","私は階段の3段目で息が切れる"],
+["このお店、前から知ってた〜。有名になる前からね","さすが情報早い！おすすめどれ？","私はこのお店ができる前から知ってた","私はこのお店の名前、今日初めて読めた"],
+["フォロワー、気づいたら1万人超えてて〜。通知止まらなくて困る〜","すごい！どんな投稿がウケたの？","私は通知を切ってるから、たぶん10万人いる","私のフォロワー、母と銀行の公式だけ…"],
+["後輩がみんな私に相談しにくるんだよね〜。休む暇ないわ〜","慕われてるね！頼れる先輩だ","私は先輩からも相談される。社長からも","私は後輩に道を聞かれたことしかない"],
+["ワインはやっぱりフランスのじゃないとね〜。違いわかっちゃうんだよね〜","舌が肥えてるね！今度おすすめ教えて","私は水の産地もわかる","私は赤か白かもあやしい"],
+["資格また取っちゃった〜。これで7個目かな〜","努力家だね！次は何を狙ってるの？","私は資格を取りすぎて、資格を発行する側になった","私の資格、普通免許だけ…（ゴールド）"],
+["毎朝4時起きで、出社前に一仕事終わらせてるんだ〜","朝型すごい！その時間なにしてるの？","私は前の日のうちに、次の朝を終わらせてる","私は4時に一回起きて、二度寝してる"],
+["ランチはいつも手作り弁当なんだ〜。外食って体に悪いし〜","えらい！今度レシピ教えて","私はお弁当の野菜を自分で育ててる","私の今日のランチ、グミ…"],
+["海外の取引先とは英語で直接やりとりしてるよ〜。通訳とか待ってられなくて","かっこいい！どこの国とやりとりしてるの？","私は翻訳アプリに英語を教えてる","私はメールの「Best regards」で力尽きる"],
+["年収？まあ、同期では上の方かな〜。言わないけどね〜","さすが！がんばってる証拠だね","私は年収を言うと、税務署がざわつく","私の年収、桁を数えるのに指が足りる"],
+["最近、経営者の人たちとよくご飯行くんだよね〜","刺激もらえそう！どんな話するの？","私は経営者に奢られすぎて、財布を持ち歩いてない","私のご飯仲間は、社食のおばちゃん"],
+["プレゼン、また役員に褒められちゃった〜。緊張しないタイプなんだよね","すごい！資料の作り方、見せてほしい","私はプレゼンの途中で、役員の拍手に止められる","私はプレゼンの練習で、鏡に負ける"],
+["推しのライブ、最前列だった〜。目、合っちゃったかも〜","最前すごい！どんな感じだった？","私は推しの方から目を合わせにくる","私は最後列で、推しが米粒だった"],
+["大学の同期、みんな起業しちゃってさ〜。私もそろそろかな〜","行動力ある仲間、刺激になるね","私は生まれたときから起業してる","私の同期は、みんな地元で元気にしてる"],
+["サウナはやっぱりフィンランド式じゃないと整わないんだよね〜","本場のこだわり、いいね！おすすめ教えて","私は自宅にサウナが3つある","私は銭湯の水風呂で毎回悲鳴をあげてる"],
+["電子書籍で月20冊は読んでるかな〜。インプット大事だし〜","読書家！最近のおすすめ教えて","私は本を読みすぎて、本の方から読まれにくる","私は本の帯で満足しちゃう"],
+["この前、知らない人に「モデルさんですか？」って声かけられちゃった〜","わかる、オーラあるもんね","私は鏡に「モデルさんですか？」って聞かれる","私は知らない人に道を聞かれる専門"]
+];
+const RE={
+g:["あれ？足場が…崩れてく〜！","ちょ、山が縮んでる！？","…褒められると、盛る気なくなるね（照）","ふふっ、まあいっか〜","あっ、普通に楽しい会話しちゃった","地盤がゆるんできた〜！","ま、まだ山頂は渡さないから〜（ずるずる）","…なんか、肩の力ぬけた"],
+f:["なにっ、そっちにも山が！？","負けない！もっと積む！","雲、突き抜けてこ！","えっ、それホント？（さらに盛る）","標高で勝負ってこと？受けて立つ！","こっちは酸素ボンベ持ってきてるから！","山、山、山！","…ちょっと高すぎない？（積みながら）"],
+l:["え、どこ行くの！？地面に潜った！？","掘ってる！自分で掘ってる！","ちょっと待って、見えなくなる〜","あはは、深っ！温泉出そう","そこまで下がらなくても…","おーい、生きてる〜？"],
+s:["…あれ、聞こえてた？","（もう1個盛っとこ）","沈黙…それも一つの答え…？","もぐもぐ顔もかわいいね〜（盛り続ける）"]
+};
+const HI=["高いところって、気持ちいい〜！","空気が薄いけど…まだ盛れる！","下の人たち、ちっちゃ〜い","ここからの景色、見せてあげたいな〜"];
+const INNER=["（すごいって言われてないと、落ち着かなかったの…）","（置いていかれるのが、こわかっただけ…）","（比べてないと、自分がわからなくなりそうで…）","（ほんとは、ちょっと疲れてた…）","（認めてほしかっただけ、かも…）","（下り方が、わからなかったの…）"];
+const MS=[[599,"高尾山"],[3776,"富士山"],[8848,"エベレスト"],[10000,"旅客機の高さ"]];
+const IMG={"完食の人":"e9","標高0m・平地の人":"e1","あと一歩で平地：気づけば山の上":"e3","あと一歩で平地：まだ地下":"e4","山岳救助隊、出動":"e5","地底人になった":"e6","カオル、エベレスト超え":"e7","なんとか下山":"e8"};
+const N=8,LIM=6000,$=id=>document.getElementById(id);
+const rnd=a=>a[Math.random()*a.length|0];
+const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+const show=s=>['title','play','result'].forEach(x=>$(x).classList.toggle('hide',x!==s));
+let deck,i,me,ka,pt,cnt,t0,raf,busy,dm=0,dk=0,mxK,mxM,mnM,banner='';
+
+// 舞台：地面 y=190、1px=52m（上限178px）、地下は1px=40m
+const G=190,up=h=>Math.min(h/52,178),dn=h=>Math.min(-h/40,56);
+function mtn(cx,h,col){if(h<=0)return'';const p=up(h),w=Math.max(60,p*1.25);
+  const snow=p>40?`<path d="M${cx-w*.17} ${G-p*.66} L${cx} ${G-p} L${cx+w*.17} ${G-p*.66} L${cx+w*.07} ${G-p*.6} L${cx} ${G-p*.68} L${cx-w*.07} ${G-p*.6}Z" fill="#fff"/>`:'';
+  return`<path d="M${cx-w/2} ${G} L${cx} ${G-p} L${cx+w/2} ${G}Z" fill="${col}" stroke="#1d0f33" stroke-width="3" stroke-linejoin="round"/>${snow}`}
+function person(x,y,hair,flag,sweat){return`<g transform="translate(${x} ${y})">
+${flag?`<line x1="12" y1="-2" x2="12" y2="-34" stroke="#1d0f33" stroke-width="2.5"/><path d="M12 -34 L32 -28 L12 -22Z" fill="#ffd23f" stroke="#1d0f33" stroke-width="2"/>`:''}
+<rect x="-8" y="-16" width="16" height="16" rx="5" fill="${flag?'#ff9a4d':'#4fb3ff'}" stroke="#1d0f33" stroke-width="2.5"/>
+<circle cx="-11" cy="-27" r="4.5" fill="#ffc9a8" stroke="#1d0f33" stroke-width="2"/><circle cx="11" cy="-27" r="4.5" fill="#ffc9a8" stroke="#1d0f33" stroke-width="2"/>
+<circle cx="0" cy="-26" r="11" fill="${hair}" stroke="#1d0f33" stroke-width="2.5"/>
+<path d="M-8 -25 q0 -7 8 -5 q8 -2 8 5 q0 8 -8 8 q-8 0 -8 -8Z" fill="#ffd9c2"/>
+<path d="M-6 -25 q2 -3 4 0 M2 -25 q2 -3 4 0" stroke="#1d0f33" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M-4 -20 q4 4 8 0" stroke="#1d0f33" stroke-width="2" fill="none" stroke-linecap="round"/>
+${sweat?`<path d="M13 -34 q4 6 0 8 q-4 -2 0 -8Z" fill="#4fb3ff" stroke="#1d0f33" stroke-width="1.5"/>`:''}</g>`}
+function ref(h,label){const y=G-up(h);return`<line x1="0" y1="${y}" x2="360" y2="${y}" stroke="#1d0f33" stroke-dasharray="5 5" opacity=".4"/><text x="6" y="${y-4}" font-size="11" font-weight="800" fill="#1d0f33" opacity=".6">${label}</text>`}
+function draw(svg,m,k,sweat,bn){
+  const pm=m>0?up(m):0,pk=up(k);
+  let s=`<rect width="360" height="${G}" fill="#bfe9ff"/>
+<g fill="#fff" opacity=".9"><ellipse cx="60" cy="58" rx="30" ry="10"/><ellipse cx="300" cy="44" rx="36" ry="11"/><ellipse cx="180" cy="90" rx="24" ry="8"/></g>
+${ref(3776,'富士山 3,776m')}${ref(8848,'エベレスト 8,848m')}
+<rect y="${G}" width="360" height="${250-G}" fill="#a0673f"/><rect y="${G}" width="360" height="6" fill="#6fcf6a"/>`;
+  if(m<0){const d=dn(m);s+=`<rect x="70" y="${G}" width="40" height="${d+4}" fill="#3d2414" stroke="#1d0f33" stroke-width="2.5"/>`}
+  s+=mtn(90,m,'#7ac7ff')+mtn(250,k,'#ff9fc2');
+  s+=person(90,m>0?G-pm:G+(m<0?dn(m):0),'#2b1d14',false,false);
+  s+=person(250,G-pk,'#6b3a1f',true,sweat);
+  if(k>9200)s+=`<text x="300" y="14" font-size="12" font-weight="800" text-anchor="middle" fill="#1d0f33">↑ まだ伸びてる</text>`;
+  if(bn)s+=`<g><rect x="70" y="100" width="220" height="34" rx="17" fill="#ffd23f" stroke="#1d0f33" stroke-width="3"/><text x="180" y="122" font-size="14" font-weight="800" text-anchor="middle" fill="#1d0f33">${bn}</text></g>`;
+  svg.innerHTML=s;
+}
+function tween(nm,nk,sweat){const fm=dm,fk=dk,t=performance.now();
+  const st=()=>{const r=Math.min((performance.now()-t)/500,1),e=1-(1-r)**3;dm=fm+(nm-fm)*e;dk=fk+(nk-fk)*e;draw($('sc'),dm,dk,sweat,banner);if(r<1)requestAnimationFrame(st)};st();
+  $('am').textContent=Math.round(nm).toLocaleString();$('ak').textContent=Math.round(nk).toLocaleString()}
+function setK(v){const o=ka;ka=Math.max(0,v);mxK=Math.max(mxK,ka);
+  const hit=MS.filter(([h])=>o<h&&ka>=h).pop();if(hit)banner=`カオル、${hit[1]}を突破！`}
+function setM(v){me=v;mxM=Math.max(mxM,me);mnM=Math.min(mnM,me)}
+
+function start(){deck=shuf(Q).slice(0,N);i=0;me=0;ka=300;dm=0;dk=0;pt=0;mxK=300;mxM=0;mnM=0;cnt={g:0,f:0,l:0,s:0};show('play');window.scrollTo(0,0);next()}
+function next(){
+  if(i>=N)return end();
+  busy=false;banner='';const d=deck[i];
+  $('rd').textContent=`${i+1} / ${N}`;$('pt').textContent=pt;
+  $('me').style.display='none';$('re').style.display='none';
+  $('q').innerHTML='<small>サル山商事・同期のカオル</small>';$('q').append(d[0]);
+  setK(ka+400+ka*.3);tween(me,ka,false);
+  const opts=shuf([[1,'g'],[2,'f'],[3,'l']]);
+  $('ch').innerHTML=opts.map(([k,t])=>`<button data-k="${k}" data-t="${t}"></button>`).join('');
+  [...$('ch').children].forEach(b=>{b.textContent=d[+b.dataset.k];b.onclick=()=>pick(b.dataset.t,d[+b.dataset.k])});
+  t0=performance.now();cancelAnimationFrame(raf);tick();
+}
+function tick(){const r=1-(performance.now()-t0)/LIM;$('tm').style.width=Math.max(r,0)*100+'%';if(busy)return;if(r<=0)return pick('s','……（もぐもぐ）');raf=requestAnimationFrame(tick)}
+function pick(t,txt){
+  if(busy)return;busy=true;cancelAnimationFrame(raf);
+  const fast=performance.now()-t0<2000;
+  [...$('ch').children].forEach(b=>b.disabled=true);
+  cnt[t]++;banner='';
+  if(t==='g'){pt+=10+(fast?5:0);setK(ka*.3)}
+  if(t==='f'){setM(Math.max(me,0)*1.3+900);setK(ka+300+ka*.15)}
+  if(t==='l'){setM(Math.min(me,0)-700)}
+  const line=(t==='f'||t==='s')&&ka>=3776&&Math.random()<.5?rnd(HI):rnd(RE[t]);
+  $('me').textContent=txt;$('me').style.display='block';
+  setTimeout(()=>{tween(me,ka,t==='g');$('re').textContent='カオル「'+line+'」';$('re').style.display='block';$('pt').textContent=pt},400);
+  setTimeout(()=>{i++;next()},2300);
+}
+function end(){
+  cancelAnimationFrame(raf);let r;const f=n=>Math.abs(Math.round(n)).toLocaleString(),best=cnt.g>=6&&cnt.f===0&&cnt.l===0;
+  if(cnt.s===N)r=["完食の人",`あなたは一言も返さず、ランチをきれいに完食しました。その間にカオルの山は標高${f(ka)}mに。もう声は届きません。ごちそうさまでした。`,"不明（話を聞いていなかったため）"];
+  else if(best)r=["標高0m・平地の人","マウントの山はすべて崩れ、二人は平らな地面で普通にパスタを食べました。山の中は、思ったより空っぽでした。","快晴"];
+  else if(cnt.g>=6&&me>0)r=["あと一歩で平地：気づけば山の上",`カオルの山は崩れたのに、気づけばあなたの足元に標高${f(me)}mの山が。マウントは、誰の中にもあるのかもしれません。`,"晴れ（あなたの足元だけ雪）"];
+  else if(cnt.g>=6&&me<0)r=["あと一歩で平地：まだ地下",`ランチは平和になりました。ただ、あなたはまだ地下${f(me)}mにいます。そこまで下がらなくても、大丈夫でした。`,"地上は快晴（あなたは地中）"];
+  else if(me>=3000&&ka>=3000)r=["山岳救助隊、出動",`マウント合戦の末、あなたは標高${f(me)}m、カオルは${f(ka)}m。二人とも自力では下りられなくなりました。`,"猛吹雪"];
+  else if(me<=-2000)r=["地底人になった",`へりくだりすぎて、地下${f(me)}mに到達。温泉が湧きました。それはそれで良かったかもしれません。`,"地中のため不明"];
+  else if(ka>=8848)r=["カオル、エベレスト超え",`自尊心はふくらみ続け、山は標高${f(ka)}mに。カオルは雲の上から、まだ何か自慢しています。`,"晴れ（酸素うすめ）"];
+  else r=["なんとか下山","多少の盛り合いはあったものの、昼休みが終わるまでに無事下山しました。午後もがんばりましょう。","くもり時々晴れ"];
+  $('rt').textContent=r[0];$('rd2').textContent=r[1];$('rs').textContent=pt;
+  $('hn').classList.toggle('hide',!best);
+  if(best)$('hv').textContent=rnd(INNER);
+  const ei=$('ei');ei.src='img/'+IMG[r[0]]+'.jpg';ei.alt=r[0];
+  const dt=new Date(),ds=`${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日`;
+  const cmp=mxK>=3776?`富士山の${(mxK/3776).toFixed(1)}倍`:`高尾山の${(mxK/599).toFixed(1)}個分`;
+  const mine=mxM>0?`${f(mxM)}m`:mnM<0?`地下${f(mnM)}m`:'0m（平地をキープ）';
+  $('log').innerHTML=[['山名','カオルの自尊心山'],['日付',ds],['天候',r[2]],['最高到達点',`${f(mxK)}m（${cmp}）`],['下山時の標高',best?'0m':`${f(ka)}m`],['あなたの記録',mine],['所要時間','昼休み 45分']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+  $('st').innerHTML=[['受け流し',cnt.g],['張り合い',cnt.f],['へりくだり',cnt.l],['もぐもぐ',cnt.s]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+  const txt=`サル山のマウント【登山記録】カオルの自尊心山 最高到達点 ${f(mxK)}m（${cmp}）／結果「${r[0]}」\nhttps://ai-kaishain-lab.github.io/saruyama/\n#サル山のマウント`;
+  $('share').href='https://x.com/intent/post?text='+encodeURIComponent(txt);
+  $('copy').textContent='結果をコピー';
+  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('copy').textContent='コピーしました'}catch(e){$('copy').textContent='コピーできませんでした'}};
+  show('result');window.scrollTo(0,0);
+}
+$('start').onclick=start;$('again').onclick=start;
+}
+</script>
+</body>
+</html>
