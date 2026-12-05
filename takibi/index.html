@@ -122,62 +122,114 @@ var ps=[],sparks=[];
 function smooth(t){return Math.sin(t*1.3)*0.5+Math.sin(t*2.71+1.7)*0.3+Math.sin(t*5.13+0.4)*0.2;}
 
 /* ---------- 音 ---------- */
-var ac=null,master=null,roarG=null,roarLP=null,nbuf=null,nextPop=0,nextThump=0;
-function initAudio(){
-  if(ac)return;
-  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  ac=new AC();
-  master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
-  var len=ac.sampleRate*3;
-  nbuf=ac.createBuffer(1,len,ac.sampleRate);var d=nbuf.getChannelData(0);
-  var bb=ac.createBuffer(1,len,ac.sampleRate),bd=bb.getChannelData(0),last=0;
-  for(var i=0;i<len;i++){var w=Math.random()*2-1;d[i]=w;last=(last+0.02*w)/1.02;bd[i]=last*3.5;}
-  var src=ac.createBufferSource();src.buffer=bb;src.loop=true;
-  var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=30;
-  roarLP=ac.createBiquadFilter();roarLP.type='lowpass';roarLP.frequency.value=120;roarLP.Q.value=0.5;
-  var lp2=ac.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=180;
-  roarG=ac.createGain();roarG.gain.value=0;
-  src.connect(hp);hp.connect(roarLP);roarLP.connect(lp2);lp2.connect(roarG);roarG.connect(master);src.start();
+/* 音は「約2分ぶんの焚き火の音」をその場で書き出し、ふつうの音声ファイルとして再生する。
+   iPhoneのSafariは、画面の外（ほかのアプリ・ロック中）ではその場で鳴らす音を止めてしまうが、
+   音声ファイルの再生なら続けられるため。 */
+var SR=22050,SEG=120,STEP=0.25;
+var au=new Audio();au.preload='auto';
+var bed=null,fadeSeg=null,mode=null,lastSegT=0,renderId=0,rerenderT=0;
+function wavURL(d){
+  var n=d.length,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);
+  function w(o,str){for(var i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));}
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(var i=0,o=44;i<n;i++,o+=2){var x1=Math.max(-1,Math.min(1,d[i]));v.setInt16(o,x1<0?x1*0x8000:x1*0x7fff,true);}
+  return URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));
 }
-function setVol(fade){if(ac)master.gain.setTargetAtTime(lit?S.vol/100:0,ac.currentTime,fade||0.3);}
-function pop(strength){
-  var s=ac.createBufferSource();s.buffer=nbuf;
-  var bp=ac.createBiquadFilter();bp.type='bandpass';
-  bp.frequency.value=1500+Math.random()*3500;bp.Q.value=0.8+Math.random()*2;
-  var g=ac.createGain(),now=ac.currentTime,dur=0.01+Math.random()*0.05;
-  g.gain.setValueAtTime(strength,now);g.gain.exponentialRampToValueAtTime(0.001,now+dur);
-  s.connect(bp);bp.connect(g);g.connect(master);s.start(now,Math.random()*2.5,dur+0.02);
+function silentURL(){
+  var n=SR/10,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);
+  function w(o,str){for(var i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));}
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));}
+/* 音のフィルター（低い音だけ通す・特定の高さだけ通す）を、その場で計算する */
+function bq(type,fc,Q){
+  var w=2*Math.PI*fc/SR,cs=Math.cos(w),al=Math.sin(w)/(2*Q),b0,b1,b2,a0=1+al,a1=-2*cs,a2=1-al;
+  if(type==='lp'){b0=(1-cs)/2;b1=1-cs;b2=(1-cs)/2;}
+  else if(type==='hp'){b0=(1+cs)/2;b1=-(1+cs);b2=(1+cs)/2;}
+  else{b0=al;b1=0;b2=-al;}
+  return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0];
 }
-/* 薪が崩れる「ゴトッ」：低いノイズの塊＋沈む低音＋少し遅れてはぜる音 */
-function thump(){
-  var now=ac.currentTime;
-  var s=ac.createBufferSource();s.buffer=nbuf;
-  var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.Q.value=0.9;
-  var g=ac.createGain();
-  g.gain.setValueAtTime(0.0001,now);g.gain.exponentialRampToValueAtTime(1.4,now+0.015);
-  g.gain.exponentialRampToValueAtTime(0.001,now+0.35);
-  s.connect(lp);lp.connect(g);g.connect(master);s.start(now,Math.random()*2,0.4);
-  var o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(85,now);o.frequency.exponentialRampToValueAtTime(42,now+0.3);
-  var og=ac.createGain();og.gain.setValueAtTime(0.0001,now);og.gain.exponentialRampToValueAtTime(0.7,now+0.01);
-  og.gain.exponentialRampToValueAtTime(0.001,now+0.32);
-  o.connect(og);og.connect(master);o.start(now);o.stop(now+0.35);
-  var k=3+Math.floor(Math.random()*5);
-  for(var i=0;i<k;i++)setTimeout(function(){if(lit&&ac)pop(0.3+Math.random()*0.8);},120+Math.random()*700);
-}
-function scheduleSound(){
-  if(!ac||!lit)return;
-  var now=ac.currentTime,f=cur*life;
-  if(now>=nextPop&&f>0.08){
-    var k=Math.random()<0.1+0.1*f?2+Math.floor(Math.random()*4):1;
-    for(var i=0;i<k;i++)setTimeout(function(){if(lit&&ac)pop((0.3+Math.random()*0.9)*Math.min(1.2,0.4+f*0.6));},i*(20+Math.random()*60));
-    nextPop=now-Math.log(1-Math.random())*(0.45/Math.max(0.25,f));
+function filt(arr,c){var x1=0,x2=0,y1=0,y2=0;for(var i=0;i<arr.length;i++){var x0=arr[i],y0=c[0]*x0+c[1]*x1+c[2]*x2-c[3]*y1-c[4]*y2;x2=x1;x1=x0;y2=y1;y1=y0;arr[i]=y0;}return arr;}
+function renderSeg(kind){
+  var dur=kind==='bed'?SEG:60,size=S.size/100,vol=S.vol/100,N=SR*dur,out=new Float32Array(N);
+  // 火の強弱の流れ（映像もこれに合わせる）
+  var steps=Math.ceil(dur/STEP),drift=new Float32Array(steps),env=new Float32Array(steps),d=0,tg=0,next=3+Math.random()*8;
+  for(var i=0;i<steps;i++){
+    var tt=i*STEP;
+    if(kind==='bed'&&S.auto){if(tt>=next){tg=(Math.random()-0.5)*0.7;next=tt+6+Math.random()*10;}if(tt>dur-12)tg=0;}else tg=0;
+    d+=(tg-d)*0.1;drift[i]=d;
+    env[i]=kind==='bed'?Math.max(0.15,size*(1+d)):Math.max(0.05,size*Math.pow(1-tt/dur,1.3));
   }
-  if(now>=nextThump){
-    if(f>0.45&&!ending){thump();collapse();}
-    nextThump=now+45-Math.log(1-Math.random())*40;
+  function E(t){return env[Math.min(steps-1,Math.floor(t/STEP))];}
+  // ゴォーという低い燃焼音
+  var last=0;for(var j=0;j<N;j++){var wv=Math.random()*2-1;last=(last+0.02*wv)/1.02;out[j]=last*3.5;}
+  filt(out,bq('hp',30,0.7));filt(out,bq('lp',90+Math.min(1.6,size)*40,0.5));filt(out,bq('lp',180,0.7));
+  for(var k=0;k<N;k++){var t1=k/SR,fi=t1/STEP,i0=Math.min(steps-1,Math.floor(fi)),i1=Math.min(steps-1,i0+1),e=env[i0]+(env[i1]-env[i0])*(fi-i0);
+    out[k]*=Math.max(0.05,e*0.95*(0.82+0.18*smooth(t1*1.6)));}
+  // パチパチ
+  function pop(at,st){
+    var len=Math.floor((0.01+Math.random()*0.05)*SR),p0=Math.floor(at*SR);if(p0<1000||p0+len>N-2000)return;
+    var c=bq('bp',1500+Math.random()*3500,0.8+Math.random()*2),buf=new Float32Array(len);
+    for(var q=0;q<len;q++)buf[q]=Math.random()*2-1;filt(buf,c);
+    var r=Math.pow(0.001/st,1/len),g=st;for(q=0;q<len;q++){out[p0+q]+=buf[q]*g;g*=r;}
   }
+  for(var tp=0.6;tp<dur;){
+    var f=E(tp),kk=Math.random()<0.1+0.1*f?2+Math.floor(Math.random()*4):1;
+    for(var q=0,dt2=0;q<kk;q++){pop(tp+dt2,(0.3+Math.random()*0.9)*Math.min(1.2,0.4+f*0.6));dt2+=0.02+Math.random()*0.06;}
+    tp+=-Math.log(1-Math.random())*(0.45/Math.max(0.25,f));
+  }
+  // ゴトッ（薪が崩れる）：低いノイズの塊＋沈む低音＋少し遅れてはぜる音
+  var thumps=[];
+  if(kind==='bed'){for(var th=25+Math.random()*45;th<dur-6;th+=45-Math.log(1-Math.random())*40){
+    if(E(th)<0.45)continue;thumps.push(th);
+    var p0=Math.floor(th*SR),L=Math.floor(0.4*SR),nb=new Float32Array(L),ph=0;
+    for(var u=0;u<L;u++)nb[u]=Math.random()*2-1;filt(nb,bq('lp',260,0.9));
+    for(u=0;u<L;u++){var ts=u/SR;
+      var ge=ts<0.015?1.4*ts/0.015:1.4*Math.pow(0.001/1.4,(ts-0.015)/0.335);
+      var fr=85*Math.pow(42/85,Math.min(1,ts/0.3));ph+=2*Math.PI*fr/SR;
+      var go=ts<0.01?0.7*ts/0.01:(ts<0.32?0.7*Math.pow(0.001/0.7,(ts-0.01)/0.31):0);
+      out[p0+u]+=nb[u]*ge+Math.sin(ph)*go;}
+    for(var z=3+Math.floor(Math.random()*5);z>0;z--)pop(th+0.12+Math.random()*0.7,0.3+Math.random()*0.8);
+  }}
+  // 音量と、つなぎ目のプチッを防ぐごく短いフェード
+  var fi2=Math.floor(0.04*SR),fo=Math.floor((kind==='bed'?0.04:2)*SR);
+  for(var m=0;m<N;m++){var gg=vol;if(m<fi2)gg*=m/fi2;if(m>N-fo)gg*=(N-m)/fo;out[m]*=gg;}
+  return Promise.resolve({url:wavURL(out),drift:drift,thumps:thumps,dur:dur});
 }
-
+function renderAll(onBed){
+  var id=++renderId;
+  return renderSeg('bed').then(function(b){
+    if(id!==renderId){URL.revokeObjectURL(b.url);return;}
+    var ob=bed;bed=b;
+    if(mode==='bed'&&lit)swapTo(bed.url,au.currentTime%SEG);
+    if(onBed)onBed();
+    if(ob)setTimeout(function(){URL.revokeObjectURL(ob.url);},3000);
+    return renderSeg('fade').then(function(fd){
+      if(id!==renderId){URL.revokeObjectURL(fd.url);return;}
+      var of=fadeSeg;fadeSeg=fd;if(of)setTimeout(function(){URL.revokeObjectURL(of.url);},3000);
+    });
+  });
+}
+function swapTo(url,at){
+  au.src=url;
+  var go=function(){au.removeEventListener('loadedmetadata',go);try{au.currentTime=at||0;}catch(e){}au.play().catch(function(){});};
+  au.addEventListener('loadedmetadata',go);au.load();
+}
+function playBed(){mode='bed';lastSegT=0;swapTo(bed.url,0);}
+function playFade(){mode='fade';ending=true;swapTo(fadeSeg.url,0);}
+function timerDue(){return endAt&&Date.now()>=endAt;}
+au.addEventListener('ended',function(){
+  if(!lit)return;
+  if(mode==='bed'){if(timerDue())playFade();else{lastSegT=0;au.currentTime=0;au.play().catch(function(){});}}
+  else if(mode==='fade'){finish();}
+});
+function rerender(){clearTimeout(rerenderT);if(!bed)return;rerenderT=setTimeout(renderAll,600);}
+if('mediaSession' in navigator&&window.MediaMetadata){
+  navigator.mediaSession.metadata=new MediaMetadata({title:'ぼんやり焚き火',artist:'会社員のAI実験室'});
+}
 /* ---------- 薪が崩れたときの見た目（火の粉が舞って、一瞬燃え上がる） ---------- */
 function collapse(){
   flare=Math.min(0.6,flare+0.35);
@@ -258,7 +310,12 @@ function frame(ts){
   if(ending){life=Math.max(0,life-dt/60);if(life<=0.02&&lit)finish();}
   if(ending)ashA=Math.max(ashA,1-life);else if(lit)ashA=Math.min(ashA,1-life);
   // 十数秒ごとの大きな強弱
-  if(S.auto){driftT-=dt;if(driftT<=0){drift=(Math.random()-0.5)*0.7;driftT=6+Math.random()*10;}}else drift=0;
+  if(mode==='bed'&&bed&&!au.paused){
+    // 音のファイルに合わせて、火の強弱と「ゴトッ」の見た目をそろえる
+    var st=au.currentTime;drift=S.auto?bed.drift[Math.min(bed.drift.length-1,Math.floor(st/STEP))]:0;
+    for(var h=0;h<bed.thumps.length;h++){var T=bed.thumps[h];if((lastSegT<T&&T<=st)||(st<lastSegT&&(T>lastSegT||T<=st)))collapse();}
+    lastSegT=st;
+  }else if(S.auto){driftT-=dt;if(driftT<=0){drift=(Math.random()-0.5)*0.7;driftT=6+Math.random()*10;}}else drift=0;
   var target=Math.max(0.15,S.size/100*(1+drift));
   cur+=(target-cur)*Math.min(1,dt*0.4);
   flare*=Math.pow(0.5,dt/2.5);
@@ -304,11 +361,6 @@ function frame(ts){
   sparks=sparks.filter(function(k){return k.life>0;});
   x.globalCompositeOperation='source-over';
 
-  if(ac&&lit){
-    roarG.gain.setTargetAtTime(Math.max(0.05,inten*f*1.1),ac.currentTime,0.3);
-    roarLP.frequency.setTargetAtTime(90+Math.min(1.6,cur)*40,ac.currentTime,0.5);
-    scheduleSound();
-  }
   if(tick%30===0)showRemain();
   requestAnimationFrame(frame);
 }
@@ -321,14 +373,17 @@ function keepAwake(){
   navigator.wakeLock.request('screen').then(function(l){lock=l;}).catch(function(){});
 }
 document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='visible'){keepAwake();if(ac&&lit)ac.resume();}
-  else if(ac)ac.suspend();
+  if(document.visibilityState==='visible')keepAwake();
 });
 
 /* ---------- タイマー ---------- */
 var endAt=0;
 function setTimer(){endAt=S.timer>0?Date.now()+S.timer*60000:0;}
-setInterval(function(){if(lit&&!ending&&endAt&&Date.now()>=endAt){ending=true;}},1000);
+setInterval(function(){
+  if(!lit||ending||!timerDue())return;
+  if(mode==='bed'&&fadeSeg){if(document.visibilityState==='visible')playFade();} // 画面の外なら、今の2分が終わったところで切り替える
+  else ending=true;
+},1000);
 function showRemain(){
   var el=document.getElementById('remain');
   if(!lit){el.textContent='';return;}
@@ -339,16 +394,19 @@ function showRemain(){
 
 /* ---------- 点火と終了 ---------- */
 function light(){
-  initAudio();if(ac)ac.resume();
-  lit=true;ending=false;flare=0.2;
-  if(ac){nextPop=ac.currentTime+1.5;nextThump=ac.currentTime+40+Math.random()*40;}
-  setVol(1.5);setTimer();keepAwake();
+  // タップの瞬間に無音を一度鳴らして、あとから音声ファイルを再生できるようにしておく
+  au.src=silentURL();au.play().catch(function(){});
+  lit=true;ending=false;flare=0.2;mode=null;
+  setTimer();keepAwake();
+  var go=function(){if(lit&&!ending)playBed();};
+  if(bed)go();else renderAll(go).catch(function(){});
   document.getElementById('start').classList.add('hide');
   document.getElementById('end').classList.add('hide');
 }
 function finish(){
+  if(!lit)return;
   lit=false;ending=false;ashA=1;
-  if(ac)master.gain.setTargetAtTime(0,ac.currentTime,1.5);
+  if(!au.paused&&mode!=='fade')au.pause();mode=null;
   if(lock){lock.release().catch(function(){});lock=null;}
   hidePanel();
   document.getElementById('end').classList.remove('hide');
@@ -368,9 +426,9 @@ var size=document.getElementById('size'),vol=document.getElementById('vol'),auto
 size.value=S.size;vol.value=S.vol;auto.checked=S.auto;
 function syncOut(){document.getElementById('sizeOut').textContent=S.size+'%';document.getElementById('volOut').textContent=S.vol;}
 syncOut();
-size.addEventListener('input',function(){S.size=+size.value;syncOut();save();});
-vol.addEventListener('input',function(){S.vol=+vol.value;syncOut();setVol(0.05);save();});
-auto.addEventListener('change',function(){S.auto=auto.checked;save();});
+size.addEventListener('input',function(){S.size=+size.value;syncOut();save();rerender();});
+vol.addEventListener('input',function(){S.vol=+vol.value;syncOut();save();rerender();});
+auto.addEventListener('change',function(){S.auto=auto.checked;save();rerender();});
 var tb=[].slice.call(document.querySelectorAll('#timer button'));
 function syncTimer(){tb.forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.min===S.timer?'true':'false');});}
 syncTimer();
