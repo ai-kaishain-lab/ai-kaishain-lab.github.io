@@ -102,7 +102,7 @@ function resize(){
   fc=mkLayer();mc=mkLayer();mk=mkLayer();
   var m=mk.getContext('2d');m.save();m.translate(FX,FY+4*U);m.scale(1,0.75);
   var R=80*U,g=m.createRadialGradient(0,0,0,0,0,R);
-  g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(0.4,'rgba(0,0,0,0.6)');g.addColorStop(1,'rgba(0,0,0,0)');
+  g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(0.4,'rgba(0,0,0,0.7)');g.addColorStop(1,'rgba(0,0,0,0)');
   m.fillStyle=g;m.fillRect(-R,-R,R*2,R*2);m.restore();
 }
 var fc,mc,mk;
@@ -293,7 +293,8 @@ function frame(ts){
   var mx=mc.getContext('2d');
   mx.globalCompositeOperation='copy';mx.drawImage(fc,0,0,W,H);
   mx.globalCompositeOperation='destination-in';mx.drawImage(mk,0,0,W,H);
-  x.globalCompositeOperation='lighter';x.globalAlpha=0.38;x.drawImage(mc,0,0,W,H);x.globalAlpha=1;
+  mx.globalCompositeOperation='source-atop';mx.fillStyle='rgba(255,120,35,0.45)';mx.fillRect(0,0,W,H); // 白く飛ばず、薪が橙に照らされるように
+  x.globalCompositeOperation='lighter';x.globalAlpha=0.6;x.drawImage(mc,0,0,W,H);x.globalAlpha=1;
   ps=ps.filter(function(q){return q.life>0&&q.y>-20;});
   for(var s=0;s<sparks.length;s++){
     var k=sparks[s];k.x+=k.vx+Math.sin(t*3+k.ph)*0.4*U;k.y+=k.vy;k.vy*=0.995;k.life-=k.dec;
