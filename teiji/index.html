@@ -64,6 +64,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.shr{background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,255,.7) inset}
 .snote{font-size:13px;margin:8px 0 0!important}
 .save{display:inline-block;margin-top:6px;font-size:13px;color:#fff;text-decoration:underline}
+.diffs{display:flex;gap:8px;justify-content:center;margin:0 0 8px;flex-wrap:wrap}
+.diffs button{font-size:15px;min-height:44px;padding:0 16px;background:rgba(255,255,255,.12);box-shadow:0 0 0 2px rgba(255,255,255,.45) inset}
+.diffs button[aria-pressed=true]{background:#fff;color:#1d8a50;box-shadow:0 0 0 2px #fff inset}
+.diffs button.locked{opacity:.5}
+.dnote{font-size:13px;opacity:.9;min-height:1.6em;margin:0 0 12px!important}
+.tip{font-size:13px;margin:8px 0 0!important;opacity:.92}
+.tip.unl{color:#ffe08a;font-weight:800;font-size:15px;opacity:1}
+@media(max-width:600px){.diffs button{font-size:14px;min-height:40px;padding:0 12px}.dnote{font-size:12px}.keys{margin-bottom:10px}.keys span{font-size:13px;padding:4px 10px}}
 .how{margin-top:14px;color:var(--sub);font-size:15px}
 .how b{color:var(--ink)}
 </style>
@@ -82,8 +90,14 @@ button.shr{background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,25
     <div class="ov" id="start"><div class="box">
       <div class="tag">17:59:35</div>
       <h2>定時で帰らせて</h2>
-      <p>主人公は退勤ボタンへ自動で走ります。プレイ中は画面のどこをタップ・スワイプしても操作できます。呼び止めてくる上司はジャンプで、飛んでくる「ちょっといい？」はしゃがんでかわそう。</p>
+      <p>退勤ボタンへ自動で走ります。足元の上司はジャンプ、飛んでくる「ちょっといい？」はしゃがんでかわそう。</p>
       <div class="keys"><span>タップ＝ジャンプ</span><span>下スワイプ＝しゃがむ</span></div>
+      <div class="diffs" role="group" aria-label="難易度">
+        <button type="button" data-d="easy" aria-pressed="false">イージー</button>
+        <button type="button" data-d="normal" aria-pressed="true">ノーマル</button>
+        <button type="button" data-d="hard" aria-pressed="false">ハード</button>
+      </div>
+      <p class="dnote" id="dnote"></p>
       <button id="go">スタート</button>
     </div></div>
     <div class="ov" id="over" hidden><div class="box">
@@ -92,12 +106,14 @@ button.shr{background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,25
       <h2 id="ohead">定時退社！</h2>
       <div class="meta" id="ometa"></div>
       <p class="story" id="ostory"></p>
-      <div class="acts"><button id="again">もう一回</button><button class="shr" id="share">結果をシェア</button></div>
+      <p class="tip unl" id="unl" hidden>ハードが解放されました！</p>
+      <div class="acts"><button id="again">もう一回</button><button class="shr" id="share">結果をシェア</button><button class="shr" id="pick">難易度をえらぶ</button></div>
+      <p class="tip" id="tip" hidden>Tips：スマホを横向きにすると、先が少し見えやすくなります。</p>
       <p class="snote" id="snote" hidden></p>
       <a class="save" id="save" href="#" download="teiji-result.png" hidden>結果の画像を保存</a>
     </div></div>
   </div>
-  <p class="how"><b>遊び方</b>　タップでジャンプ、下にスワイプでしゃがむ（PCはスペースか↑でジャンプ、↓でしゃがむ）。足元の上司と低く飛ぶ通知はジャンプ、頭の高さに飛んでくる吹き出しや通知はしゃがんでかわします。捕まると足が止まり、先輩は+20分、課長は+30分、部長は+60分、通知は既読がついて+10分。</p>
+  <p class="how"><b>遊び方</b>　タップでジャンプ、下にスワイプでしゃがむ（PCはスペースか↑でジャンプ、↓でしゃがむ）。足元の上司と低く飛ぶ通知はジャンプ、頭の高さに飛んでくる吹き出しや通知はしゃがんでかわします。捕まると足が止まり、先輩は+20分、課長は+30分、部長は+60分、通知は既読がついて+10分。<br><b>難易度</b>　イージー・ノーマル・ハードの3段階。ハードはノーマルで定時退社すると遊べます。ハードには社長が出てきます。社長の前でしゃがむとお辞儀になります。飛び越えると始末書です。</p>
   <p class="how"><a href="../tools.html" style="color:var(--ink)">← 道具箱にもどる</a></p>
 </div>
 <script>
@@ -148,14 +164,42 @@ const KIND={
   say:{who:'課長',add:30,w:186,h:46,pos:'high',vx:-170,text:'ちょっといい？'},
   notiH:{who:'通知',add:10,w:176,h:50,pos:'high',vx:-110,read:true},
   notiL:{who:'通知',add:10,w:150,h:44,pos:'low',vx:-90,read:true},
+  /* ハードだけ */
+  shacho:{who:'社長',add:60,col:'#1f2a44',w:60,h:126,pos:'ground',bow:true,lines:['君、ちょっといいかね。','社長室に来なさい。']},
+  tori:{who:'取引先',add:40,w:206,h:48,pos:'high',vx:-230,text:'☎ お電話です！',line:'#3d7ea6',msg:'取引先から電話… 折り返しに'},
+  tabu:{who:'他部署',add:30,col:'#4f7a5a',w:52,h:118,pos:'ground',lines:['ちょっといい？','あ、いたいた！']},
+  tabuSay:{who:'他部署',add:30,w:210,h:46,pos:'high',text:'ついでにこれも！',line:'#2fbf71',msg:'他部署：ついでにこれも！'},
 };
+KIND.say.line='#ff7a45';KIND.say.msg='課長の声：ちょっといい？';
+/* 難易度。sp＝走る速さの倍率、gap＝出てくる間隔の倍率 */
+const DIFF={
+  easy:{name:'イージー',sp:.82,gap:1.3,note:'上司と通知だけ。まずはここから。'},
+  normal:{name:'ノーマル',sp:1,gap:1,note:'部長も先輩も出てくる、いつもの夕方。'},
+  hard:{name:'ハード',sp:1.12,gap:.88,note:'社長・取引先・他部署まで出てくる、月末の夕方。'},
+};
+let diff='normal',hardOpen=false;
+try{hardOpen=localStorage.getItem('teijiHard')==='1';const d=localStorage.getItem('teijiDiff');if(DIFF[d]&&(d!=='hard'||hardOpen))diff=d}catch(e){}
+function showDiff(msg){
+  document.querySelectorAll('.diffs button').forEach(b=>{const d=b.dataset.d;b.setAttribute('aria-pressed',String(d===diff));if(d==='hard'){b.classList.toggle('locked',!hardOpen);b.textContent=hardOpen?'ハード':'🔒 ハード'}});
+  $('dnote').textContent=msg||DIFF[diff].note;
+}
+document.querySelectorAll('.diffs button').forEach(b=>b.onclick=()=>{
+  const d=b.dataset.d;
+  if(d==='hard'&&!hardOpen){showDiff('🔒 ノーマルで定時退社すると解放されます');return}
+  diff=d;try{localStorage.setItem('teijiDiff',d)}catch(e){}showDiff();
+});
+showDiff();
 const NOTI=[['部長','#3a3340','明日の資料、確認いい？'],['課長','#5b6478','今日中にこれだけ…'],['取引先','#3d7ea6','【至急】ご相談が…'],['人事','#9a6fb0','本日締切のアンケート'],['先輩','#8a5a44','5分だけ電話いい？']];
 
-let st='title',pl,obs,parts,texts,clock,catches=0,reads=0,elapsed,dist=0,D=10600,speed,spawnT,chimed,lastTick,scroll,last=0,shakeT=0,lastKind='';
+let mul=1,shachoSeen=0,st='title',pl,obs,parts,texts,clock,catches=0,reads=0,elapsed,dist=0,D=10600,speed,spawnT,chimed,lastTick,scroll,last=0,shakeT=0,lastKind='';
 function reset(){
   pl={y:0,vy:0,duckT:0,keyDuck:false,stun:0,inv:0,ph:0,talker:null};
   obs=[];parts=[];texts=[];clock=START;catches=0;reads=0;elapsed=0;dist=0;speed=360;spawnT=1;chimed=false;lastTick=-1;scroll=0;lastKind='';
-  D=10600; /* 一度も捕まらなければ17:59:59ごろ（約24秒）に着く距離 */
+  /* 端末差の補正：画面が横に広いほど先が見えて易しくなるので、見える距離に合わせて速くする。
+     縦スマホ（見える距離約370）を基準に、広い画面ほど最大2.2倍。0.7乗で「横向きだと少しラク」は残す */
+  const dev=Math.min(2.2,Math.max(1,Math.pow((W-PX())/370,.7)));
+  mul=DIFF[diff].sp*dev;shachoSeen=0;
+  D=10600*mul; /* 一度も捕まらなければ17:59:59ごろ（約24秒）に着く距離 */
   st='play';$('start').hidden=true;$('over').hidden=true;
 }
 function say(x,y,s,c,z,l){texts.push({x,y,s,c:c||'#fff',z:z||30,l:l||1})}
@@ -195,21 +239,29 @@ let lockUntil=0;
 /* 連打が続いている間はロックを延ばす（手を止めてから押せば反応する） */
 const extendLock=()=>{if(st==='over'&&performance.now()<lockUntil)lockUntil=performance.now()+400};
 addEventListener('keydown',extendLock,true);addEventListener('pointerdown',extendLock,true);
-$('go').onclick=begin;$('again').onclick=()=>{if(performance.now()>=lockUntil)begin()};
+$('go').onclick=begin;
+$('pick').onclick=()=>{if(performance.now()<lockUntil)return;st='title';clock=START;$('over').hidden=true;$('start').hidden=false;showDiff()};$('again').onclick=()=>{if(performance.now()>=lockUntil)begin()};
 
 /* ---------- 出現 ---------- */
 function pick(){
-  const t=elapsed,c=[['kacho',3],['say',t>2?2.4:0],['notiH',t>3.5?1.6:0],['notiL',t>5?1.4:0],['bucho',t>6.5?1.4:0],['senpai',t>9?1.3:0]];
+  const t=elapsed;let c;
+  if(diff==='easy')c=[['kacho',3],['say',t>2?2.4:0],['notiH',t>5?1.2:0]];
+  else{
+    c=[['kacho',3],['say',t>2?2.4:0],['notiH',t>3.5?1.6:0],['notiL',t>5?1.4:0],['bucho',t>6.5?1.4:0],['senpai',t>9?1.3:0]];
+    if(diff==='hard')c.push(['tori',t>3?1.5:0],['shacho',t>4&&lastKind!=='shacho'?1.5:0],['tabu',t>7&&lastKind!=='tabu'?1.4:0]);
+  }
   let s=c.reduce((a,x)=>a+x[1],0)*Math.random();for(const [k,w] of c){if((s-=w)<0)return k}return 'kacho';
 }
 function spawn(){
-  const k=pick(),K=KIND[k],o={k,x:W+60+(K.w/2),w:K.w,h:K.h,vx:K.vx||0,ph:Math.random()*6,pop:!K.door,done:false,talk:0,bye:0};
+  const k=pick(),K=KIND[k],o={k,x:W+60+(K.w/2),w:K.w,h:K.h,vx:(K.vx||0)*mul,ph:Math.random()*6,pop:!K.door,done:false,talk:0,bye:0};
   o.top=K.pos==='ground'?GY-K.h:K.pos==='high'?GY-132:GY-56;
   if(K.read){const n=NOTI[Math.random()*NOTI.length|0];o.who=n[0];o.col=n[1];o.msg=n[2];S.ping()}
   if(K.lines)o.line=K.lines[Math.random()*K.lines.length|0];
   obs.push(o);lastKind=k;
-  const base=Math.max(.78,1.4-elapsed/25);
-  spawnT=base+Math.random()*.55+(k==='bucho'?.25:0);
+  /* 他部署は「足元の人→すぐ後ろに頭の高さの吹き出し」の2連続（ジャンプ→しゃがみ） */
+  if(k==='tabu'){const T=KIND.tabuSay;obs.push({k:'tabuSay',x:o.x+speed*.62,w:T.w,h:T.h,vx:0,ph:0,pop:true,done:false,talk:0,bye:0,top:GY-132})}
+  const base=Math.max(.78,1.4-elapsed/25)*DIFF[diff].gap;
+  spawnT=base+Math.random()*.55+(k==='bucho'?.25:0)+(k==='tabu'?.55:0)+(k==='shacho'?.3:0);
 }
 
 /* ---------- 更新 ---------- */
@@ -226,7 +278,7 @@ function update(dt){
   const was=onGround();
   pl.vy-=GRAV*dt;pl.y=Math.max(0,pl.y+pl.vy*dt);if(pl.y===0)pl.vy=0;
   if(!was&&onGround())dust(PX(),GY,6);
-  speed=380+120*Math.min(1,elapsed/20);
+  speed=(380+120*Math.min(1,elapsed/20))*mul;
   const v=pl.stun>0?0:speed;
   dist+=v*dt;scroll+=v*dt;pl.ph+=dt*(v?14:3);
   if(dist>=D){finish(true);return}
@@ -241,8 +293,22 @@ function update(dt){
     if(pl.stun>0&&o.vx)o.x+=o.vx*dt;
     if(!o.pop&&o.x<px+W*.42){o.pop=true;o.popT=.25;S.door();say(o.x,o.top-30,'あっ！','#ffe08a',30,.8)}
     if(o.popT)o.popT=Math.max(0,o.popT-dt);
+    if(KIND[o.k].bow&&!o.hinted&&o.x<W-20){o.hinted=true;if(shachoSeen++<2)say(W/2,150,'社長だ！しゃがめ！','#ffe08a',36,1.4)}
     if(o.done||!o.pop||pl.inv>0)continue;
     const l=o.x-o.w/2+6,r=o.x+o.w/2-6,t=o.top+6,b=o.top+o.h-4;
+    /* 社長：しゃがんで（お辞儀して）すれ違えばセーフ。走ったままぶつかると捕まり、飛び越えると始末書 */
+    if(KIND[o.k].bow){
+      if(hb.r>l&&hb.l<r){
+        if(!onGround())o.air=true;
+        else if(pl.duckT>0||pl.keyDuck)o.bowed=true;
+        else if(!o.bowed)hit(o);
+      }else if(!o.passed&&o.x+o.w/2<hb.l){
+        o.passed=true;o.done=true;
+        if(o.bowed){S.dodge();say(PX()+10,GY-170,'お疲れさまです！','#c8f5d8',28,1.4)}
+        else if(o.air)jumpOver();
+      }
+      continue;
+    }
     if(hb.r>l&&hb.l<r&&hb.b>t&&hb.t<b)hit(o);
     else if(!o.passed&&o.x+o.w/2<hb.l){o.passed=true;S.dodge()}
   }
@@ -256,11 +322,16 @@ function hit(o){
   if(K.read){reads++;o.gone=true;pl.stun=.7;pl.inv=1.2;say(PX(),GY-170,'既読つけちゃった… +10分','#ffd0b8',26,1.6);S.read()}
   else{
     catches++;pl.stun=1.1;pl.inv=1.8;pl.duckT=0;pl.vy=0;pl.y=0;
-    if(o.k==='say'){o.gone=true;say(PX(),GY-210,'課長の声：ちょっといい？','#fff',24,1.4)}else{o.talk=1.1;pl.talker=o}
+    if(K.text){o.gone=true;say(PX(),GY-210,K.msg,'#fff',24,1.4)}else{o.talk=1.1;pl.talker=o}
     say(PX()-20,GY-245,`+${K.add}分`,'#ffb08a',40,1.6);S.caught();if(!calm)shakeT=.3;
   }
 }
 
+function jumpOver(){
+  clock+=45*60;catches++;pl.inv=1.4;
+  say(PX()+20,GY-210,'社長を飛び越えてしまった…','#fff',24,1.8);say(PX(),GY-250,'+45分（始末書）','#ffb08a',34,1.8);
+  S.caught();if(!calm)shakeT=.3;
+}
 /* ---------- 結末 ---------- */
 const hhmm=s=>{s=Math.floor(s);return String(Math.floor(s/3600)%24).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')};
 const hms=s=>hhmm(s)+':'+String(Math.floor(s)%60).padStart(2,'0');
@@ -278,12 +349,16 @@ function finish(reached){
   const t=clock,key=!reached||t>=SHUDEN?'shuden':catches>=5?'shoshin':t<=TEIJI?'teiji':'zangyo',E=END[key];
   $('otime').textContent=hhmm(t);$('otime').style.color=E.col;
   $('ohead').textContent=E.head;$('ostory').textContent=E.story(t);
-  $('otag').textContent=reached?'退勤時刻':'気づけば…';
+  $('otag').textContent=(reached?'退勤時刻':'気づけば…')+'（'+DIFF[diff].name+'）';
+  /* ノーマルで定時退社したらハード解放 */
+  let unl=false;if(key==='teiji'&&diff==='normal'&&!hardOpen){hardOpen=unl=true;try{localStorage.setItem('teijiHard','1')}catch(e){}showDiff()}
+  $('unl').hidden=!unl;
+  $('tip').hidden=!(touch&&W<700&&key!=='teiji');
   $('ometa').textContent=`捕まった ${catches}回 ／ 既読 ${reads}回`+(t>TEIJI?` ／ 残業 ${dur(t-TEIJI)}`:'');
   $('over').style.background=`linear-gradient(180deg,rgba(22,22,28,.62),rgba(22,22,28,.9)),radial-gradient(circle at 50% 20%,${E.col}66,transparent 60%)`;
-  shareText=`定時で帰らせて｜${hhmm(t)}退勤で「${E.head}」でした（捕まった${catches}回） #定時で帰らせて`;
+  shareText=`定時で帰らせて【${DIFF[diff].name}】｜${hhmm(t)}退勤で「${E.head}」でした（捕まった${catches}回） #定時で帰らせて`;
   note('');$('save').hidden=touch;setBlob(null);
-  shareInfo={time:hhmm(t),head:E.head,col:E.col,meta:`捕まった ${catches}回`+(t>TEIJI?` ／ 残業 ${dur(t-TEIJI)}`:'')};
+  shareInfo={time:hhmm(t),head:E.head,col:E.col,meta:`${DIFF[diff].name} ／ 捕まった ${catches}回`+(t>TEIJI?` ／ 残業 ${dur(t-TEIJI)}`:'')};
   const me=shareInfo;makeCard(me).then(b=>{if(shareInfo===me)setBlob(b)});
   key==='teiji'||key==='shoshin'?S.clear():S.sad();
   setTimeout(()=>{lockUntil=performance.now()+600;$('over').hidden=false;$('again').focus()},reached?700:900);
@@ -376,14 +451,15 @@ function person(x,foot,col,o){
   else if(pose==='walk')legs=[0,Math.PI].map(k=>{const a=ph*.6+k;return[Math.sin(a)*.35,.1+.4*Math.max(0,Math.cos(a))]});
   else if(pose==='jump')legs=[[1,1.5],[-.45,.7]];
   else if(pose==='slide')legs=[[1.5,.1],[.7,1.7]];
+  else if(pose==='bow')legs=[[.12,.05],[-.02,.05]];
   else legs=[[.06,0],[-.06,0]];
   const leg=([th,kn],c)=>{const kx=x+d*Math.sin(th)*L,ky=hip+Math.cos(th)*L,sa=th-kn,fx=kx+d*Math.sin(sa)*L,fy=ky+Math.cos(sa)*L;
     ctx.strokeStyle=c;ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,hip);ctx.lineTo(kx,ky);ctx.lineTo(fx,fy);ctx.stroke()};
   leg(legs[1],'#1c1d22');leg(legs[0],'#2b2d33');
-  const lean={run:.32,jump:.18,slide:-.75,walk:.05,stand:0}[pose]+(o.lean||0),bodyH=pose==='slide'?30:42;
+  const lean={run:.32,jump:.18,slide:-.75,walk:.05,stand:0,bow:1.05}[pose]+(o.lean||0),bodyH=pose==='slide'?30:42;
   ctx.save();ctx.translate(x,hip);ctx.rotate(d*lean);
   /* 腕：前後に振る。走るときはひじを曲げる */
-  const sw=pose==='run'?Math.sin(ph)*1.1:pose==='walk'?Math.sin(ph*.6)*.4:pose==='jump'?-1.6:pose==='slide'?-1.2:.1;
+  const sw=pose==='run'?Math.sin(ph)*1.1:pose==='walk'?Math.sin(ph*.6)*.4:pose==='jump'?-1.6:pose==='slide'?-1.2:pose==='bow'?-.05:.1;
   const arm=(u,c)=>{const sx=0,sy=-bodyH+10,fo=pose==='run'||pose==='jump'?1.4:pose==='slide'?.3:.2,ex=sx+d*Math.sin(u)*15,ey=sy+Math.cos(u)*15,hx=ex+d*Math.sin(u+fo)*14,hy=ey+Math.cos(u+fo)*14;
     ctx.strokeStyle=c;ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke()};
   arm(-sw,'rgba(0,0,0,.25)');
@@ -393,7 +469,9 @@ function person(x,foot,col,o){
   arm(sw,col);
   const headR=pose==='slide'?15:17,hy=-bodyH-headR+4;
   ctx.fillStyle='#f2d3b8';ctx.beginPath();ctx.arc(d*3,hy,headR,0,7);ctx.fill();
-  ctx.fillStyle=o.hair;ctx.beginPath();ctx.arc(d*1,hy-3,headR,Math.PI*1.02,Math.PI*1.98);ctx.fill();
+  if(o.bald){ctx.fillStyle=o.hair;ctx.beginPath();ctx.ellipse(-d*13,hy+2,6,9,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(d*2,hy-11,6,3,-.3,0,7);ctx.fill()}
+  else{ctx.fillStyle=o.hair;ctx.beginPath();ctx.arc(d*1,hy-3,headR,Math.PI*1.02,Math.PI*1.98);ctx.fill()}
+  if(o.must){ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(d*11,hy+8,8,3.6,0,0,7);ctx.fill();ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.stroke()}
   ctx.fillStyle='#222';ctx.beginPath();ctx.arc(d*10,hy,2.4,0,7);ctx.fill();
   if(o.glasses){ctx.strokeStyle='#222';ctx.lineWidth=1.6;ctx.strokeRect(d*10-4,hy-4,8,7)}
   if(o.sweat){ctx.fillStyle='#7cc7ff';ctx.beginPath();ctx.arc(-d*12,hy-12,4,0,7);ctx.fill()}
@@ -410,6 +488,11 @@ function drawObs(o){
     if(!o.pop){/* 先輩が出てくるドア */rr(o.x-34,GY-150,68,150,6,'#a58a6c');ctx.fillStyle='#ffe08a';ctx.font=FONT(40);ctx.textAlign='center';ctx.fillText('!',o.x,GY-160);return}
     if(K.door)rr(o.x-34,GY-150,68,150,6,'#7a6248');
     const walk=!!K.vx&&o.talk<=0;
+    if(K.bow){/* 社長：赤じゅうたん＋金の名札。部長と見分けがつくように、はげ頭と白ひげ */
+      rr(o.x-70,GY-2,140,12,4,'#b3262e');ctx.fillStyle='#d4a017';ctx.fillRect(o.x-70,GY-2,140,3);ctx.fillRect(o.x-70,GY+7,140,3);
+      person(o.x,GY,K.col,{dir:-1,pose:'stand',ph:o.ph,tie:'#d4a017',hair:'#e6e6e6',bald:true,must:true});
+      rr(o.x-26,GY+14,52,22,6,'#d4a017');ctx.fillStyle='#fff';ctx.font=FONT(14);ctx.textAlign='center';ctx.fillText(K.who,o.x,GY+30);
+      if(o.talk>0)bubble(o.x+34,GY-K.h-46,o.line);else if(o.bye>0)bubble(o.x,GY-K.h-10,'頼んだよ','#e8e8e8');else if(o.bowed)bubble(o.x,GY-K.h-10,'うむ','#fff3c4');else if(!o.done&&o.x<W)bubble(o.x,GY-K.h-10,'おつかれ','rgba(255,243,196,.9)');return}
     person(o.x,GY,K.col,{dir:-1,pose:walk?'walk':'stand',ph:o.ph,tie:o.k==='senpai'?null:'#c0392b',hair:o.k==='bucho'?'#9a9a9a':'#2a2320',glasses:o.k==='kacho'});
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.font=FONT(14);ctx.textAlign='center';ctx.fillText(K.who,o.x,GY+24);
     if(o.talk>0)bubble(o.x+34,GY-K.h-46,o.line);
@@ -418,11 +501,11 @@ function drawObs(o){
     return;
   }
   const x=o.x-o.w/2,y=o.top;
-  if(o.k==='say'){
+  if(K.text){
     rr(x,y,o.w,o.h,22,'#fff');ctx.beginPath();ctx.moveTo(x+o.w-30,y+o.h-2);ctx.lineTo(x+o.w-6,y+o.h+14);ctx.lineTo(x+o.w-48,y+o.h-2);ctx.fillStyle='#fff';ctx.fill();
-    ctx.strokeStyle='#ff7a45';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x,y,o.w,o.h,22);ctx.stroke();
+    ctx.strokeStyle=K.line;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x,y,o.w,o.h,22);ctx.stroke();
     ctx.fillStyle='#222';ctx.font=FONT(24);ctx.textAlign='center';ctx.fillText(K.text,o.x,y+32);
-    if(!calm){ctx.strokeStyle='rgba(255,122,69,.5)';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x+o.w+10+i*16,y+12+i*10);ctx.lineTo(x+o.w+34+i*16,y+12+i*10);ctx.stroke()}}
+    if(!calm&&o.k!=='tabuSay'){ctx.strokeStyle=K.line+'88';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x+o.w+10+i*16,y+12+i*10);ctx.lineTo(x+o.w+34+i*16,y+12+i*10);ctx.stroke()}}
     return;
   }
   rr(x,y,o.w,o.h,12,'#fff');ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,o.w,o.h,12);ctx.stroke();
@@ -443,7 +526,9 @@ function draw(){
   const blink=pl.inv>0&&pl.stun<=0&&Math.floor(pl.inv*12)%2;
   if(!blink){
     const ducking=(pl.duckT>0||pl.keyDuck)&&pl.stun<=0;
-    const pose=pl.stun>0?'stand':ducking?'slide':!onGround()?'jump':'run';
+    /* 社長の前でしゃがむと、スライディングではなくお辞儀になる */
+    const nearBoss=obs.some(o=>KIND[o.k].bow&&o.x-PX()<300&&o.x>PX()-110);
+    const pose=pl.stun>0?'stand':ducking?(nearBoss&&onGround()?'bow':'slide'):!onGround()?'jump':'run';
     person(PX(),GY-pl.y,'#3d7ea6',{dir:1,pose,ph:pl.ph,hair:'#2a2320',bag:true,lean:pl.stun>0?-.08:0,sweat:clock>TEIJI-8});
   }
   if(pl.stun>0&&pl.talker)bubble(PX()-30,GY-STAND+4,'……はい','#ffe0d0');
