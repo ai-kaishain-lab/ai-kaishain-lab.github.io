@@ -98,7 +98,16 @@ function resize(){
   U=Math.min(W,H*0.8)/320;
   FX=W/2;FY=H*0.72;
   x.fillStyle='#070605';x.fillRect(0,0,W,H);
+  // 炎だけを描く層（尾を引かせる）と、薪の手前にかぶせる炎の層
+  fc=mkLayer();mc=mkLayer();mk=mkLayer();
+  var m=mk.getContext('2d');m.save();m.translate(FX,FY+4*U);m.scale(1,0.75);
+  var R=80*U,g=m.createRadialGradient(0,0,0,0,0,R);
+  g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(0.4,'rgba(0,0,0,0.6)');g.addColorStop(1,'rgba(0,0,0,0)');
+  m.fillStyle=g;m.fillRect(-R,-R,R*2,R*2);m.restore();
 }
+var fc,mc,mk;
+function mkLayer(){var o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;
+  o.getContext('2d').setTransform(DPR,0,0,DPR,0,0);return o;}
 window.addEventListener('resize',resize);resize();
 
 /* ---------- 設定（この端末だけに覚えておく） ---------- */
@@ -201,7 +210,7 @@ function drawLogs(f){
   x.save();x.translate(0,34*U);x.scale(1,0.3);
   var R=190*U*(0.7+0.4*Math.min(1.3,f));
   var gr=x.createRadialGradient(0,0,0,0,0,R);
-  gr.addColorStop(0,'rgba(255,120,40,'+(0.2*Math.min(1.3,f)+0.02)+')');gr.addColorStop(0.5,'rgba(255,100,30,'+(0.07*Math.min(1.3,f))+')');gr.addColorStop(1,'rgba(255,100,30,0)');
+  gr.addColorStop(0,'rgba(255,120,40,'+(0.4*Math.min(1.3,f)+0.03)+')');gr.addColorStop(0.5,'rgba(255,100,30,'+(0.14*Math.min(1.3,f))+')');gr.addColorStop(1,'rgba(255,100,30,0)');
   x.fillStyle=gr;x.fillRect(-R,-R,R*2,R*2);x.restore();
   x.restore();
 }
@@ -259,22 +268,32 @@ function frame(ts){
   var f=(cur+flare)*life;
 
   x.globalCompositeOperation='source-over';
-  x.fillStyle='rgba(7,6,5,0.34)';x.fillRect(0,0,W,H);
+  x.fillStyle='#070605';x.fillRect(0,0,W,H);
   drawLogs(Math.min(1.3,f*inten));
+  var fx=fc.getContext('2d');
+  fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,0.34)';fx.fillRect(0,0,W,H);
 
   var n=Math.round(8*inten*f*(60*dt));
   for(var i=0;i<n;i++)spawn(f);
   if(lit&&!ending&&Math.random()<0.04*f)sparks.push(newSpark(false));
 
-  x.globalCompositeOperation='lighter';
+  fx.globalCompositeOperation='lighter';
   for(var p=0;p<ps.length;p++){
     var q=ps[p];q.vx+=smooth(t*2+q.y*0.03/U)*0.05*U+(FX-q.x)*0.0025;
     q.vx*=0.98;q.x+=q.vx;q.y+=q.vy;q.vy*=1.004;q.life-=q.dec;q.r*=0.982;
     var rr=Math.max(1,q.r*2);
-    x.globalAlpha=Math.max(0,q.life)*0.2;
-    x.drawImage(SPR[col(q.life)],q.x-rr,q.y-rr,rr*2,rr*2);
+    fx.globalAlpha=Math.max(0,q.life)*0.17;
+    fx.drawImage(SPR[col(q.life)],q.x-rr,q.y-rr,rr*2,rr*2);
   }
-  x.globalAlpha=1;
+  fx.globalAlpha=1;
+  // 奥の炎 → 薪 → 薪にかぶる手前の炎（中心ほど濃く、外側は薪が透けて見える）
+  x.globalCompositeOperation='lighter';x.drawImage(fc,0,0,W,H);
+  x.globalCompositeOperation='source-over';
+  drawWood(Math.min(1.3,f*inten));
+  var mx=mc.getContext('2d');
+  mx.globalCompositeOperation='copy';mx.drawImage(fc,0,0,W,H);
+  mx.globalCompositeOperation='destination-in';mx.drawImage(mk,0,0,W,H);
+  x.globalCompositeOperation='lighter';x.globalAlpha=0.38;x.drawImage(mc,0,0,W,H);x.globalAlpha=1;
   ps=ps.filter(function(q){return q.life>0&&q.y>-20;});
   for(var s=0;s<sparks.length;s++){
     var k=sparks[s];k.x+=k.vx+Math.sin(t*3+k.ph)*0.4*U;k.y+=k.vy;k.vy*=0.995;k.life-=k.dec;
@@ -283,7 +302,6 @@ function frame(ts){
   }
   sparks=sparks.filter(function(k){return k.life>0;});
   x.globalCompositeOperation='source-over';
-  drawWood(Math.min(1.3,f*inten));
 
   if(ac&&lit){
     roarG.gain.setTargetAtTime(Math.max(0.05,inten*f*1.1),ac.currentTime,0.3);
