@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<!-- © 2026 会社員のAI実験室 https://ai-kaishain-lab.github.io/ -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="会社員のAI実験室">
+<meta name="copyright" content="© 2026 会社員のAI実験室">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1714">
+<link rel="icon" href="data:,">
+<title>猫の部屋｜会社員のAI実験室</title>
+<meta name="description" content="猫が気ままに過ごす部屋を、ただ眺めるだけのアプリ。窓の外とBGMは今の時刻と天気に合わせて移り変わり、ときどきゴロゴロと喉が鳴ります。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="猫の部屋｜会社員のAI実験室">
+<meta property="og:description" content="猫とのんびり、ぼーっとしよう。猫が気ままに過ごす部屋を眺めるだけのアプリです。">
+<meta property="og:url" content="https://ai-kaishain-lab.github.io/neko/">
+<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-neko.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* VOICE: 猫はこちらに興味がない。それでいい
+   IDEA: 操作なしで眺める部屋。猫は自分の都合で動き、窓の外は今の時刻に合わせて移る
+   PICTURE: 夕方の小さな部屋。窓から差す光の中で、猫が香箱座りしている
+   COLOUR and TYPE: 生成りの壁と木の床。文字は控えめ
+   LAYOUT: 全画面の部屋。最初だけ入口の案内、あとはタップしたときに下から設定が出る */
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1714;color:#f3ebe0;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px;z-index:5;transition:opacity 1.2s ease;background:rgba(27,23,20,.62)}
+.layer.hide{opacity:0;pointer-events:none}
+.layer h1{font-size:26px;font-weight:600;letter-spacing:.12em;margin:0 0 12px}
+.layer p{margin:0;font-size:14px;line-height:1.9;color:#d8ccbc}
+.enter{margin-top:32px;border:1px solid rgba(255,230,200,.5);background:rgba(255,230,200,.12);color:#fff3e4;
+  border-radius:999px;padding:14px 30px;font-size:16px;letter-spacing:.08em;cursor:pointer}
+.small{font-size:12px!important;color:#a99c8b!important;margin-top:18px!important}
+#panel{position:fixed;left:50%;bottom:0;transform:translate(-50%,110%);width:min(100%,460px);box-sizing:border-box;
+  z-index:6;background:rgba(30,25,21,.88);border:1px solid rgba(255,230,200,.14);border-bottom:0;
+  border-radius:18px 18px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom,0px) + 18px);
+  transition:transform .45s ease;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#panel.show{transform:translate(-50%,0)}
+.row{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:14px;color:#d6c9b8}
+.row label,.row .lb{min-width:64px}
+.row input[type=range]{flex:1;accent-color:#e9a56a;height:28px}
+.row output{min-width:34px;text-align:right;color:#f3ebe0;font-variant-numeric:tabular-nums}
+.seg{display:flex;flex:1;border:1px solid rgba(255,230,200,.22);border-radius:10px;overflow:hidden}
+.seg button{flex:1;background:none;border:0;color:#d6c9b8;font-size:13px;padding:9px 0;cursor:pointer}
+.seg button[aria-pressed=true]{background:rgba(233,165,106,.24);color:#fff0dc}
+.wx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px 0 14px 76px;font-size:11px;color:#a99c8b}
+.wx button{background:none;border:1px solid rgba(255,230,200,.22);border-radius:8px;color:#d6c9b8;font-size:11px;padding:5px 8px;white-space:nowrap;cursor:pointer}
+.foot{display:flex;justify-content:flex-end;font-size:12px;margin-top:4px}
+.foot a{color:#c9bcab;text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="start" class="layer">
+  <h1>猫の部屋</h1>
+  <p>猫とのんびり、ぼーっとしよう。</p>
+  <button class="enter" id="enterBtn" type="button">そっと入る</button>
+  <p class="small">音が出ます。iPhoneはマナーモードだと音が出ないことがあります。<br>画面をタップすると、天気や時間帯を変えられます。</p>
+</div>
+
+<div id="panel" aria-hidden="true">
+  <div class="row"><label for="vol">音量</label><input type="range" id="vol" min="0" max="100" step="1" value="50"><output id="volOut">50</output></div>
+  <div class="row"><label for="bgmv">BGM</label><input type="range" id="bgmv" min="0" max="100" step="1" value="50"><output id="bgmOut">50</output></div>
+  <div class="row"><span class="lb">天気</span><div class="seg" data-k="weather">
+    <button type="button" data-v="real">実際の天気</button><button type="button" data-v="sun">晴れ</button><button type="button" data-v="rain">雨</button><button type="button" data-v="snow">雪</button>
+  </div></div>
+  <div class="wx"><span id="wxNote"></span><button type="button" id="locBtn">現在地にする</button></div>
+  <div class="row"><span class="lb">時間帯</span><div class="seg" data-k="time">
+    <button type="button" data-v="now">いま</button><button type="button" data-v="day">昼</button><button type="button" data-v="eve">夕方</button><button type="button" data-v="night">夜</button>
+  </div></div>
+  <div class="foot"><a href="../tools.html">道具箱へ戻る</a></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var cv=document.getElementById('c'),x=cv.getContext('2d');
+var W=0,H=0,DPR=1,U=1,FY=0,L={},SX=0,SW=0;
+
+/* ---------- 設定（この端末だけに覚えておく） ---------- */
+var S={v2:1,vol:50,bgm:50,weather:'real',time:'now',coat:'tora',loc:null};
+try{var sv=JSON.parse(localStorage.getItem('neko-room')||'{}');if(!sv.v2){delete sv.vol;sv.v2=1;}for(var k in sv)if(k in S)S[k]=sv[k];}catch(e){}
+/* 音量：つまみの真ん中（50）で、これまでの5〜10くらいの大きさ。小さい側を細かく調整できるようにカーブをつける */
+function volGain(){return 0.25*Math.pow(S.vol/100,1.5);}
+function save(){try{localStorage.setItem('neko-room',JSON.stringify(S));}catch(e){}}
+if(S.weather==='auto')S.weather='real';
+/* ---------- 実際の天気（気象庁アメダスの観測値） ---------- */
+/* 場所は最初は東京。パネルの「現在地にする」を押したときだけ位置を使う（0.1度＝約10kmに丸めて保存）。
+   いちばん近いアメダスで、直近10分か1時間に降水があれば「雨」、そのとき気温が1.5度以下なら「雪」とみなす */
+var real={kind:'sun',ok:false,st:''},raining=false,snowing=false,stations=null;
+function applyWeather(){
+  var k=S.weather==='real'?real.kind:S.weather;
+  raining=k==='rain';snowing=k==='snow';skyH=-1;
+  var el=document.getElementById('wxNote');if(el)el.textContent=wxText();
+}
+function wxText(){
+  if(S.weather!=='real')return '';
+  if(!real.ok)return '天気を取得中…';
+  if(!real.st)return '天気を取得できませんでした（晴れで表示）';
+  return real.st+'はいま'+({sun:'降っていません',rain:'雨',snow:'雪'})[real.kind]+'（出典：気象庁）';
+}
+var JMA='https://www.jma.go.jp/bosai/amedas/';
+function deg(a){return a[0]+a[1]/60;}
+function fetchWeather(){
+  var la=S.loc?S.loc[0]:35.69,lo=S.loc?S.loc[1]:139.75;
+  var stP=stations?Promise.resolve(stations):fetch(JMA+'const/amedastable.json').then(function(r){return r.json();}).then(function(d){stations=d;return d;});
+  Promise.all([stP,fetch(JMA+'data/latest_time.txt').then(function(r){return r.text();})]).then(function(v){
+    var tm=v[1].trim().replace(/[-:T]/g,'').slice(0,12)+'00';
+    return fetch(JMA+'data/map/'+tm+'.json').then(function(r){return r.json();}).then(function(obs){
+      var best=null,bd=1e9;
+      for(var id in obs){var o=obs[id],st=v[0][id];if(!st||!o.precipitation10m||o.precipitation10m[1]!==0)continue;
+        var dy=deg(st.lat)-la,dx=(deg(st.lon)-lo)*Math.cos(la*Math.PI/180),d=dx*dx+dy*dy;if(d<bd){bd=d;best=id;}}
+      if(!best)throw 0;
+      var o=obs[best],p10=o.precipitation10m[0],p1=o.precipitation1h&&o.precipitation1h[1]===0?o.precipitation1h[0]:0,tp=o.temp&&o.temp[1]===0?o.temp[0]:10;
+      var wet=p10>0||p1>=0.5;
+      real.kind=wet?(tp<=1.5?'snow':'rain'):'sun';real.st=v[0][best].kjName;real.ok=true;applyWeather();
+    });
+  }).catch(function(){real.ok=true;real.st='';real.kind='sun';applyWeather();});
+}
+fetchWeather();setInterval(fetchWeather,30*60000);
+
+/* ---------- 部屋の配置 ---------- */
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  x.setTransform(DPR,0,0,DPR,0,0);
+  SW=Math.min(W,H*1.15);SX=(W-SW)/2;
+  U=Math.min(SW*1.05,H*0.62)/400;
+  FY=H*0.67;var fl=H-FY;
+  var ww=Math.min(SW*0.56,330*U),wh=ww*580/900;
+  L.win={x:Math.max(SX+SW*0.1,SX+SW*0.42-ww/2),y:FY-wh-H*0.17,w:ww,h:wh};
+  var sw=ww*1.14,shh=sw*115/900;
+  L.sillR={x:L.win.x+ww/2-sw/2,y:L.win.y+wh-shh*0.45,w:sw,h:shh};
+  L.sill={x:L.win.x+ww*0.5,y:L.sillR.y+shh*0.45};
+  var ch=wh*1.34;L.curtain={w:ch*245/520,h:ch,y:L.win.y-wh*0.16};L.curtain.x=L.win.x-L.curtain.w*0.62;
+  var bw=Math.min(SW*0.3,165*U);L.shelf={w:bw,h:bw*361/560,x:SX+SW*0.82-bw/2};L.shelf.y=L.win.y+wh*0.8-L.shelf.h;
+  var cs=Math.min(SW*0.15,70*U);L.clock={x:SX+SW*0.82,y:L.shelf.y-cs*0.6,r:cs/2};
+  var lh=Math.min(H*0.38,230*U);
+  if(W<H*0.75){ // スマホの縦長：時計は窓の左上、棚は窓の右上に
+    L.win.y=FY-wh-H*0.2;L.sillR.y=L.win.y+wh-shh*0.45;L.sill.y=L.sillR.y+shh*0.45;L.curtain.y=L.win.y-wh*0.16;
+    bw=SW*0.27;L.shelf={w:bw,h:bw*361/560,x:SX+SW*0.985-bw};L.shelf.y=L.win.y+wh*0.42-L.shelf.h;
+    cs=SW*0.16;L.clock={x:L.win.x+ww*0.5,y:L.win.y-H*0.085,r:cs/2};
+    lh=Math.min(H*0.24,170*U);
+  }L.lamp={h:lh,w:lh*149/420,x:SX+SW*0.93,y:FY+fl*0.08};
+  L.lampGlow={x:L.lamp.x,y:L.lamp.y-lh*0.86};
+  var ph=Math.min(H*0.2,125*U);L.plant={h:ph,w:ph*403/520,x:SX+SW*0.09,y:FY+fl*0.14};
+  var rw=Math.min(SW*0.46,240*U);L.rug={w:rw,h:rw*525/800,x:SX+SW*0.38,y:FY+fl*0.6};
+  var cw=Math.min(SW*0.38,175*U);L.cushion={w:cw,h:cw*369/560,x:SX+SW*0.77,y:FY+fl*0.3};
+  if(!L.beam)L.beam={x:L.rug.x,y:FY+fl*0.4};
+  cA=document.createElement('canvas');cA.width=cv.width;cA.height=cv.height;
+  if(cat.spot)placeAt(cat.spot);
+}
+window.addEventListener('resize',resize);
+
+/* ---------- 時間帯と天気 ---------- */
+/* 時刻ごとの空と部屋の明るさ。間は直線でつなぐ */
+var KEY=[
+  {h:0, top:[12,18,40],bot:[30,40,70],dark:0.55,sun:0,lamp:1},
+  {h:5, top:[30,40,80],bot:[90,80,110],dark:0.5,sun:0,lamp:1},
+  {h:6.5,top:[120,160,210],bot:[245,205,170],dark:0.2,sun:0.5,lamp:0},
+  {h:9, top:[110,170,225],bot:[200,225,240],dark:0.05,sun:0.9,lamp:0},
+  {h:15,top:[110,170,225],bot:[205,228,242],dark:0.05,sun:0.9,lamp:0},
+  {h:17,top:[95,105,170],bot:[245,165,100],dark:0.18,sun:1,lamp:0.3},
+  {h:18.5,top:[40,45,95],bot:[150,90,110],dark:0.42,sun:0.2,lamp:1},
+  {h:20,top:[12,18,40],bot:[30,40,70],dark:0.55,sun:0,lamp:1},
+  {h:24,top:[12,18,40],bot:[30,40,70],dark:0.55,sun:0,lamp:1}];
+function hourNow(){
+  if(S.time==='day')return 13;if(S.time==='eve')return 17.2;if(S.time==='night')return 22;
+  var d=new Date();return d.getHours()+d.getMinutes()/60;
+}
+var sky={},skyH=-1;
+function calcSky(h){
+  for(var i=0;i<KEY.length-1;i++)if(h>=KEY[i].h&&h<KEY[i+1].h)break;
+  var a=KEY[i],b=KEY[i+1],f=(h-a.h)/(b.h-a.h);
+  function m(p,q){return p+(q-p)*f;}
+  function mc(p,q){return [m(p[0],q[0]),m(p[1],q[1]),m(p[2],q[2])];}
+  sky={top:mc(a.top,b.top),bot:mc(a.bot,b.bot),dark:m(a.dark,b.dark),sun:m(a.sun,b.sun),lamp:m(a.lamp,b.lamp),h:h};
+  if(raining||snowing){sky.top=mix(sky.top,[110,115,125],0.6*(1-sky.dark));sky.bot=mix(sky.bot,[150,155,160],0.6*(1-sky.dark));sky.sun=0;sky.dark=Math.min(0.6,sky.dark+0.12);}
+}
+function mix(p,q,f){return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+
+/* ---------- 絵（Muse）の読み込み ---------- */
+function img(n){var i=new Image();i.src='img/'+n+'.webp';return i;}
+var IM={};
+['wall','floor','A_body','A_tail','B_body','B_head','B_eyes','B_tail','C_body','C_tail','window_frame','window_sill','curtain','rug_round','cushion','plant','floor_lamp','shelf_books','wall_clock']
+  .forEach(function(n){IM[n]=img(n);});
+function ok(i){return i&&i.complete&&i.naturalWidth>0;}
+function E(cx,cy,rx,ry,rot,col){x.fillStyle=col;x.beginPath();x.ellipse(cx,cy,Math.max(0.1,rx),Math.max(0.1,ry),rot||0,0,Math.PI*2);x.fill();}
+/* 床に落ちるやわらかい影 */
+function softShadow(cx,cy,rx,ry,a){
+  x.save();x.translate(cx,cy);x.scale(1,ry/rx);
+  var g=x.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(40,25,15,'+a+')');g.addColorStop(1,'rgba(40,25,15,0)');
+  x.fillStyle=g;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore();
+}
+
+/* ---------- 猫 ----------
+   絵はポーズごとに 1024×1024 の同じキャンバスに描かれたパーツ。
+   ax,ay＝足元（絵の中で床に接する点の中央）、bw＝体の幅、h＝高さ、k＝画面での大きさの係数 */
+var POSE={
+  A:{body:'A_body',ax:482,ay:958,bw:684,h:857,k:0.95},   // 窓辺の後ろ姿
+  B:{body:'B_body',ax:516,ay:925,bw:784,h:790,k:0.92},   // 香箱座り
+  C:{body:'C_body',ax:521,ay:888,bw:970,h:720,k:1.18}};  // 丸まって寝る
+var TAILX=470,TAILY=790;
+var cat={pose:'A',X:0,Y:0,alpha:1,phase:'stay',until:20,spot:null,closed:0,blinkT:3,blinkUntil:0,slowT:0,dozeUntil:0,flick:0,purrUntil:0,goneUntil:0};
+var t=0;
+function depth(y){return y<FY?0.82:0.85+0.22*(y-FY)/(H-FY);}
+function catSize(pose,Y){var P=POSE[pose];return Math.min(SW*0.3,150*U)*P.k*depth(Y)*1024/P.bw;}
+function spotXY(sp){
+  if(sp==='sill')return [L.sill.x,L.sill.y];
+  if(sp==='rug')return [L.rug.x+L.rug.w*0.04,L.rug.y+L.rug.h*0.12];
+  if(sp==='cushion')return [L.cushion.x,L.cushion.y+L.cushion.h*0.2];
+  return [L.beam.x,L.beam.y];
+}
+function placeAt(sp){var p=spotXY(sp);cat.X=p[0];cat.Y=p[1];cat.spot=sp;}
+function purrFor(s){cat.purrUntil=Math.max(cat.purrUntil,t+s);}
+/* 次の居場所（夜はよく寝る。晴れた昼は日だまりが好き） */
+function nextPlace(){
+  var night=sky.dark>0.35,sunny=sky.sun>0.3,r=Math.random(),c;
+  for(var tries=0;tries<5;tries++){
+    if(r<(night?0.2:0.3))c={pose:'A',spot:'sill',dur:40+Math.random()*50};
+    else if(r<(night?0.5:0.7))c={pose:'B',spot:Math.random()<0.55?'rug':'cushion',dur:40+Math.random()*60};
+    else c={pose:'C',spot:Math.random()<0.7?'cushion':'rug',dur:90+Math.random()*120};
+    if(c.pose!==cat.pose)break;r=Math.random();
+  }
+  return c;
+}
+function updateCat(dt){
+  cat.flick=Math.max(0,cat.flick-dt*0.5);
+  if(cat.phase==='stay'){
+    if(t>cat.until)cat.phase='out';
+    // 香箱座りのときは、ときどきうとうとする
+    if(cat.pose==='B'&&cat.dozeUntil<t&&!cat.slowT&&Math.random()<dt*0.035){cat.dozeUntil=t+6+Math.random()*10;if(Math.random()<0.3)purrFor(8+Math.random()*5);}
+  }else if(cat.phase==='out'){
+    cat.alpha-=dt/1.6;if(cat.alpha<=0){cat.alpha=0;cat.phase='gone';cat.goneUntil=t+2+Math.random()*4;}
+  }else if(cat.phase==='gone'){
+    if(t>cat.goneUntil){var n=nextPlace();cat.pose=n.pose;placeAt(n.spot);cat.until=t+1.6+n.dur;cat.phase='in';cat.dozeUntil=0;cat.closed=0;}
+  }else if(cat.phase==='in'){
+    cat.alpha+=dt/1.6;if(cat.alpha>=1){cat.alpha=1;cat.phase='stay';}
+  }
+}
+function updateEyes(dt){
+  if(cat.slowT){ // ゆっくりまばたき
+    var s=t-cat.slowT;cat.closed=s<0.7?s/0.7:(s<1.2?1:Math.max(0,1-(s-1.2)/0.9));if(s>2.1){cat.slowT=0;cat.closed=0;}return;
+  }
+  cat.blinkT-=dt;if(cat.blinkT<0){cat.blinkT=3+Math.random()*6;cat.blinkUntil=t+0.14;}
+  var blink=cat.blinkUntil>t,target=(blink||cat.dozeUntil>t)?1:0;
+  cat.closed+=(target-cat.closed)*Math.min(1,dt*(blink||cat.closed>0.9&&target===0&&cat.dozeUntil<=0?28:(cat.dozeUntil>t?1.2:2.2)));
+}
+/* パーツを、絵の中の一点を軸に回して描く */
+function partRot(im,ox,oy,u,S,px,py,ang,sc){
+  if(!ok(im))return;sc=sc||1;
+  x.save();x.translate(ox+px*u,oy+py*u);x.rotate(ang);x.scale(sc,sc);x.drawImage(im,-px*u,-py*u,S,S);x.restore();
+}
+function drawPose(pose,X,Y){
+  var P=POSE[pose],S=catSize(pose,Y),u=S/1024,ox=X-P.ax*u,oy=Y-P.ay*u;
+  var br=Math.sin(t*2*Math.PI/(pose==='C'?3.4:2.8)),fl=cat.flick;
+  softShadow(X,Y-4*u,P.bw*u*0.55,P.bw*u*0.07,pose==='A'?0.28:0.32);
+  function breathe(k,fn){x.save();x.translate(X,Y);x.scale(1,1+k*br);x.translate(-X,-Y);fn();x.restore();}
+  if(pose==='A'){
+    // しっぽは体の下から窓台の前に垂らし、付け根を軸に振り子のようにゆらす
+    // しっぽの付け根は背中の真ん中より少し下。体の上に重ねて、窓台の前に垂らす
+    breathe(0.008,function(){if(ok(IM.A_body))x.drawImage(IM.A_body,ox,oy,S,S);});
+    partRot(IM.A_tail,ox-(512-TAILX)*u,oy+(TAILY-50)*u,u,S,512,50,Math.sin(t*0.7)*0.05+Math.sin(t*1.9)*0.012+fl*Math.sin(t*9)*0.12,0.74);
+  }else if(pose==='B'){
+    partRot(IM.B_tail,ox,oy,u,S,469,662,Math.sin(t*0.9)*0.035+fl*Math.sin(t*9)*0.08);
+    breathe(0.01,function(){if(ok(IM.B_body))x.drawImage(IM.B_body,ox,oy,S,S);});
+    var tilt=Math.sin(t*0.31)*0.018+Math.sin(t*0.13+1)*0.012,hy=br*2.2*u;
+    partRot(IM.B_head,ox,oy+hy,u,S,512,880,tilt);
+    if(cat.closed>0.02){x.save();x.globalAlpha*=Math.min(1,cat.closed);partRot(IM.B_eyes,ox,oy+hy,u,S,512,880,tilt);x.restore();}
+  }else{
+    breathe(0.02,function(){
+      partRot(IM.C_tail,ox,oy,u,S,230,678,Math.sin(t*0.5)*0.01+fl*Math.sin(t*10)*0.03); // しっぽは体の後ろに回して顔を隠さない
+      if(ok(IM.C_body))x.drawImage(IM.C_body,ox,oy,S,S);
+    });
+  }
+}
+var cA=null;
+function drawCat(){
+  if(cat.alpha<=0)return;
+  if(cat.alpha>=1){drawPose(cat.pose,cat.X,cat.Y);return;}
+  // 消える・現れるときは、別の紙に描いてから重ねる（パーツの重なりが透けないように）
+  var g=cA.getContext('2d'),m=x;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cA.width,cA.height);g.setTransform(DPR,0,0,DPR,0,0);
+  x=g;drawPose(cat.pose,cat.X,cat.Y);x=m;
+  x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=cat.alpha;x.drawImage(cA,0,0);x.restore();
+}
+function hitCat(px,py){
+  if(cat.alpha<0.5)return false;var P=POSE[cat.pose],u=catSize(cat.pose,cat.Y)/1024;
+  return Math.abs(px-cat.X)<P.bw*u*0.55&&py<cat.Y+6&&py>cat.Y-P.h*u;
+}
+
+/* ---------- 部屋を描く ---------- */
+var clouds=[],stars=[],drops=[];
+for(var i=0;i<5;i++)clouds.push({x:Math.random(),y:0.1+Math.random()*0.4,s:0.6+Math.random()*0.8,v:0.004+Math.random()*0.006});
+for(i=0;i<40;i++)stars.push({x:Math.random(),y:Math.random()*0.7,p:Math.random()*6});
+for(i=0;i<70;i++)drops.push({x:Math.random(),y:Math.random(),v:0.5+Math.random()*0.6,l:0.03+Math.random()*0.05});
+function put(im,r){if(ok(im))x.drawImage(im,r.x,r.y,r.w,r.h);}
+function putBottom(im,o){if(ok(im))x.drawImage(im,o.x-o.w/2,o.y-o.h,o.w,o.h);}
+var wallPat=null;
+function drawRoom(dt){
+  var w=L.win;
+  // 壁と床
+  // 壁（Museの壁紙を並べる）
+  if(ok(IM.wall)){if(!wallPat)wallPat=x.createPattern(IM.wall,'repeat');x.fillStyle=wallPat;}else x.fillStyle='#e9e0d0';
+  x.fillRect(0,0,W,FY);
+  // 上ほどわずかに暗く（天井からの距離）
+  var wg=x.createLinearGradient(0,0,0,FY);wg.addColorStop(0,'rgba(80,60,40,0.12)');wg.addColorStop(1,'rgba(80,60,40,0)');x.fillStyle=wg;x.fillRect(0,0,W,FY);
+  // 床（上端＝壁との境目に合わせ、はみ出す分は左右と手前を切る）
+  var fh=H-FY;
+  if(ok(IM.floor)){var iw=IM.floor.naturalWidth,ih=IM.floor.naturalHeight,k=Math.max(W/iw,fh/ih),dw=iw*k;x.drawImage(IM.floor,(W-dw)/2,FY,dw,ih*k);}
+  else{x.fillStyle='#a87a50';x.fillRect(0,FY,W,fh);}
+  var g=x.createLinearGradient(0,FY,0,H);g.addColorStop(0,'rgba(60,35,15,0.10)');g.addColorStop(1,'rgba(60,35,15,0.22)');x.fillStyle=g;x.fillRect(0,FY,W,fh);
+  x.fillStyle='#cdbda5';x.fillRect(0,FY-7*U,W,7*U); // 幅木
+  // 窓の外（ガラスの範囲）
+  var gx=w.x+w.w*0.03,gy=w.y+w.h*0.04,gw=w.w*0.94,gh=w.h*0.92;
+  x.save();x.beginPath();x.rect(gx,gy,gw,gh);x.clip();
+  var sg=x.createLinearGradient(0,gy,0,gy+gh);sg.addColorStop(0,rgb(sky.top));sg.addColorStop(1,rgb(sky.bot));
+  x.fillStyle=sg;x.fillRect(gx,gy,gw,gh);
+  var night=Math.max(0,(sky.dark-0.3)/0.25);
+  if(night>0&&!raining&&!snowing){
+    stars.forEach(function(s){x.fillStyle='rgba(255,255,235,'+(night*(0.4+0.4*Math.sin(t*0.8+s.p)))+')';x.fillRect(gx+s.x*gw,gy+s.y*gh*0.6,1.5,1.5);});
+    E(gx+gw*0.74,gy+gh*0.2,gw*0.045,gw*0.045,0,'rgba(250,245,220,'+night+')');
+  }
+  var cl=raining||snowing?0.55:Math.max(0,1-night)*0.85;
+  clouds.forEach(function(c){c.x+=c.v*dt*(raining?1.6:1);if(c.x>1.3)c.x=-0.3;
+    var cx=gx+c.x*gw,cy=gy+c.y*gh*0.8,r=gw*0.07*c.s;
+    x.fillStyle=raining||snowing?'rgba(170,175,185,'+cl+')':'rgba(255,255,255,'+cl+')';
+    x.beginPath();x.arc(cx,cy,r,0,7);x.arc(cx+r*0.9,cy+r*0.2,r*0.8,0,7);x.arc(cx-r*0.9,cy+r*0.25,r*0.7,0,7);x.fill();});
+  x.fillStyle=rgb(mix(sky.bot,[60,62,72],0.5));
+  var rb=gy+gh;x.beginPath();x.moveTo(gx,rb);
+  [[0,0.8],[0.16,0.8],[0.16,0.72],[0.34,0.72],[0.34,0.84],[0.55,0.84],[0.55,0.68],[0.72,0.68],[0.72,0.78],[1,0.78]].forEach(function(p){x.lineTo(gx+p[0]*gw,gy+p[1]*gh);});
+  x.lineTo(gx+gw,rb);x.closePath();x.fill();
+  if(night>0.3){x.fillStyle='rgba(255,210,130,'+(night*0.8)+')';[[0.42,0.88],[0.6,0.74],[0.84,0.84]].forEach(function(p){x.fillRect(gx+p[0]*gw,gy+p[1]*gh,gw*0.022,gw*0.026);});}
+  if(raining){x.strokeStyle='rgba(220,230,240,0.55)';x.lineWidth=1;
+    drops.forEach(function(d){d.y+=d.v*dt;if(d.y>1.1){d.y=-0.1;d.x=Math.random();}
+      x.beginPath();x.moveTo(gx+d.x*gw,gy+d.y*gh);x.lineTo(gx+d.x*gw-1.5,gy+(d.y+d.l)*gh);x.stroke();});}
+  if(snowing){x.fillStyle='rgba(255,255,255,0.85)';
+    drops.forEach(function(d,i){d.y+=d.v*dt*0.12;if(d.y>1.05){d.y=-0.05;d.x=Math.random();}
+      x.beginPath();x.arc(gx+(d.x+Math.sin(t*0.8+i)*0.02)*gw,gy+d.y*gh,1.2+(i%3)*0.7,0,7);x.fill();});}
+  x.restore();
+  put(IM.window_frame,w);
+  put(IM.window_sill,L.sillR);
+  // カーテンレール：窓の幅いっぱいに通す
+  var cr=L.curtain,ry=cr.y+cr.h*0.0135,rt=Math.max(2.5,cr.h*0.016),rx0=cr.x+cr.w*0.05,rx1=w.x+w.w*1.06;
+  var rg=x.createLinearGradient(0,ry-rt/2,0,ry+rt/2);rg.addColorStop(0,'#b98a5e');rg.addColorStop(0.5,'#8c603d');rg.addColorStop(1,'#5e3e26');
+  x.fillStyle=rg;x.fillRect(rx0,ry-rt/2,rx1-rx0,rt);
+  [-1,1].forEach(function(sd){var ex=sd<0?rx0:rx1;x.fillStyle='#7a5333';x.beginPath();x.arc(ex,ry,rt*1.1,0,7);x.fill();});
+  put(IM.curtain,L.curtain);
+  // 棚と時計（針は本物の時刻）
+  put(IM.shelf_books,L.shelf);
+  var ck=L.clock;if(ok(IM.wall_clock))x.drawImage(IM.wall_clock,ck.x-ck.r,ck.y-ck.r,ck.r*2,ck.r*2);
+  var d=new Date(),hh=d.getHours()%12+d.getMinutes()/60,mm=d.getMinutes()+d.getSeconds()/60;
+  x.strokeStyle='#3a2f26';x.lineCap='round';
+  x.lineWidth=Math.max(1.6,ck.r*0.07);x.beginPath();x.moveTo(ck.x,ck.y);x.lineTo(ck.x+Math.sin(hh/12*6.283)*ck.r*0.36,ck.y-Math.cos(hh/12*6.283)*ck.r*0.36);x.stroke();
+  x.lineWidth=Math.max(1,ck.r*0.045);x.beginPath();x.moveTo(ck.x,ck.y);x.lineTo(ck.x+Math.sin(mm/60*6.283)*ck.r*0.56,ck.y-Math.cos(mm/60*6.283)*ck.r*0.56);x.stroke();
+  // 床の家具（奥から順に）
+  put(IM.rug_round,{x:L.rug.x-L.rug.w/2,y:L.rug.y-L.rug.h/2,w:L.rug.w,h:L.rug.h});
+  softShadow(L.plant.x,L.plant.y-2*U,L.plant.w*0.34,L.plant.w*0.08,0.3);putBottom(IM.plant,L.plant);
+  softShadow(L.lamp.x,L.lamp.y-2*U,L.lamp.w*0.5,L.lamp.w*0.1,0.3);putBottom(IM.floor_lamp,L.lamp);
+  softShadow(L.cushion.x,L.cushion.y+L.cushion.h*0.3,L.cushion.w*0.48,L.cushion.h*0.16,0.25);
+  put(IM.cushion,{x:L.cushion.x-L.cushion.w/2,y:L.cushion.y-L.cushion.h/2,w:L.cushion.w,h:L.cushion.h});
+  drawSun(gx,gw);
+}
+/* 窓から差す光：窓の格子の形のまま床に落とし、奥ほど濃く手前ほど淡く。床や家具を明るくする重ね方にする */
+function drawSun(gx,gw){
+  if(sky.sun<0.02)return;
+  var fl=H-FY,y0=FY+fl*0.06,y1=FY+fl*(0.42+0.25*(1-sky.sun)),lean=fl*(sky.h>12?0.5:-0.2)*(sky.h>16?1.4:1);
+  var warm=sky.h>16?'255,170,90':'255,236,190',a=0.5*sky.sun;
+  x.save();x.globalCompositeOperation='soft-light';
+  for(var layer=0;layer<3;layer++){ // ふちをぼかすため、少しずつ広げて重ねる
+    var sp=(layer-1)*3*U,al=a*(layer===1?0.6:0.35);
+    var g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba('+warm+','+al+')');g.addColorStop(1,'rgba('+warm+',0)');
+    x.fillStyle=g;
+    for(var c=0;c<6;c++)for(var r=0;r<3;r++){
+      var u0=(c+0.08)/6,u1=(c+0.92)/6,v0=(r+0.08)/3,v1=(r+0.92)/3;
+      var p=function(uu,vv){var yy=y0+(y1-y0)*vv;return [gx+gw*uu+lean*vv+(uu-0.5)*gw*0.35*vv,yy];};
+      var A=p(u0,v0),B=p(u1,v0),C=p(u1,v1),D=p(u0,v1);
+      x.beginPath();x.moveTo(A[0]-sp,A[1]-sp);x.lineTo(B[0]+sp,B[1]-sp);x.lineTo(C[0]+sp,C[1]+sp);x.lineTo(D[0]-sp,D[1]+sp);x.closePath();x.fill();
+    }
+  }
+  x.restore();
+}
+function drawLight(){
+  // 時間帯の暗さ → ランプの灯り
+  if(sky.dark>0.01){x.fillStyle='rgba(18,20,40,'+sky.dark+')';x.fillRect(0,0,W,H);}
+  if(sky.lamp>0.02){
+    x.globalCompositeOperation='lighter';
+    var R=Math.max(W,H)*0.55,g=x.createRadialGradient(L.lampGlow.x,L.lampGlow.y,0,L.lampGlow.x,L.lampGlow.y,R);
+    g.addColorStop(0,'rgba(255,190,110,'+(0.42*sky.lamp)+')');g.addColorStop(0.35,'rgba(255,160,80,'+(0.16*sky.lamp)+')');g.addColorStop(1,'rgba(255,150,70,0)');
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.globalCompositeOperation='source-over';
+  }
+}
+
+/* ---------- 音（その場で合成） ---------- */
+var ac=null,master,purrG,rainG,purrBase=0;
+function noiseBuf(sec,brown){
+  var n=ac.sampleRate*sec,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0),l=0;
+  for(var i=0;i<n;i++){var w=Math.random()*2-1;if(brown){l=(l+0.02*w)/1.02;d[i]=l*3.5;}else d[i]=w;}
+  // つなぎ目をなめらかに
+  var f=Math.floor(ac.sampleRate*0.05);for(i=0;i<f;i++){var k=i/f;d[i]=d[i]*k+d[n-f+i]*(1-k);}
+  return b;
+}
+/* ゴロゴロ：喉の音は1秒に25回前後の小さな振動の連続。吐く息で強く、吸う息で少し弱く低く鳴る */
+function purrBuf(){
+  var sr=ac.sampleRate,cyc=2.6,nb=4,n=Math.floor(sr*cyc*nb),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);
+  var tt=0;
+  for(var c=0;c<nb;c++){
+    var c0=c*cyc,cl=cyc*(0.94+Math.random()*0.12);
+    tt=c0;
+    while(tt<c0+cyc){
+      var ph=(tt-c0)/cl,amp,f0;
+      if(ph<0.58){amp=Math.sin(ph/0.58*Math.PI)*0.9+0.1;f0=27;}
+      else if(ph<0.64){amp=0.05;f0=24;}
+      else{amp=(Math.sin((ph-0.64)/0.36*Math.PI)*0.6+0.1);f0=23;}
+      var p0=Math.floor(tt*sr),len=Math.floor(sr*0.03);
+      for(var q=0;q<len&&p0+q<n;q++){var e=Math.exp(-q/(sr*0.0055));d[p0+q]+=(Math.random()*2-1)*e*amp*0.8+Math.sin(q/sr*2*Math.PI*110)*e*amp*0.6;}
+      tt+=1/(f0*(0.97+Math.random()*0.06));
+    }
+  }
+  return b;
+}
+function startAudio(){
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  ac=new AC();master=ac.createGain();master.gain.value=volGain();
+  var comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;master.connect(comp);comp.connect(ac.destination);
+  // ゴロゴロ
+  var ps=ac.createBufferSource();ps.buffer=purrBuf();ps.loop=true;
+  var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;
+  var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=35;
+  purrG=ac.createGain();purrG.gain.value=0;ps.connect(hp);hp.connect(lp);lp.connect(purrG);purrG.connect(master);ps.start();
+  // 雨
+  var rs=ac.createBufferSource();rs.buffer=noiseBuf(5,false);rs.loop=true;
+  var rb=ac.createBiquadFilter();rb.type='bandpass';rb.frequency.value=1800;rb.Q.value=0.5;
+  var rl=ac.createBiquadFilter();rl.type='lowpass';rl.frequency.value=5000;
+  rainG=ac.createGain();rainG.gain.value=0;rs.connect(rb);rb.connect(rl);rl.connect(rainG);rainG.connect(master);rs.start();
+  // 部屋の空気
+  var bs=ac.createBufferSource();bs.buffer=noiseBuf(5,true);bs.loop=true;
+  var bl=ac.createBiquadFilter();bl.type='lowpass';bl.frequency.value=180;
+  var bg=ac.createGain();bg.gain.value=0.07;bs.connect(bl);bl.connect(bg);bg.connect(master);bs.start();
+  startBGM();
+}
+function updateAudio(){
+  if(!ac)return;
+  var want=(cat.purrUntil>t&&cat.pose==='B'&&cat.alpha>0.5)?0.6:0;
+  purrG.gain.setTargetAtTime(want,ac.currentTime,want?0.8:1.5);
+  rainG.gain.setTargetAtTime(raining?0.12:0,ac.currentTime,1.5);
+}
+
+
+/* ---------- BGM（その場で作曲する） ----------
+   天気と時間帯で「和音の進み方・使う音・音色・速さ」を切り替える。
+   1拍ごとにさいころを振って、鳴らすか・どの音にするかを決めるので、同じフレーズはくり返さない */
+var MOODS={
+  day:  {ch:[[60,64,67,71],[65,69,72,76],[62,65,69,72],[67,71,74,77]],sc:[72,74,76,79,81,84,86,88],bpm:72,den:0.42,inst:'box',lp:3200,arp:true},
+  eve:  {ch:[[57,60,64,67],[53,57,60,64],[55,59,62,67],[52,55,59,62]],sc:[69,72,74,76,79,81,84],bpm:56,den:0.34,inst:'piano',lp:1700},
+  night:{ch:[[50,57,60,64],[53,57,60,65],[48,55,62,64],[52,55,59,64]],sc:[74,76,79,81,83,86],bpm:48,den:0.15,inst:'bell',lp:1100},
+  rain: {ch:[[50,53,57,60],[55,59,62,65],[48,52,55,59],[45,48,52,55]],sc:[60,62,64,65,67,69,72],bpm:50,den:0.3,inst:'ep',lp:1100},
+  snow: {ch:[[60,67,71,74],[57,64,67,71],[53,60,64,69],[55,62,67,71]],sc:[84,86,88,91,93,96],bpm:44,den:0.24,inst:'bell',lp:2600}};
+var bgm={g:null,out:null,t0:0,beat:0,ci:0,mood:null,mi:3,timer:0,pads:[]};
+function hz(n){return 440*Math.pow(2,(n-69)/12);}
+function moodNow(){if(raining)return 'rain';if(snowing)return 'snow';if(sky.dark>0.35)return 'night';if(sky.h>=16&&sky.h<19.5)return 'eve';return 'day';}
+function env(g,at,peak,a,d){g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(peak,at+a);g.gain.exponentialRampToValueAtTime(0.0001,at+a+d);}
+function voice(type,f,at,v,lp){
+  var g=ac.createGain(),f1=ac.createBiquadFilter();f1.type='lowpass';f1.frequency.value=lp;g.connect(f1);f1.connect(bgm.g);
+  var oscs=[],dur;
+  if(type==='bell'){ // 鈴：周波数変調で金属っぽい倍音を作る
+    var c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain();c.frequency.value=f;m.frequency.value=f*3.5;
+    mg.gain.setValueAtTime(f*2.2,at);mg.gain.exponentialRampToValueAtTime(1,at+2.5);m.connect(mg);mg.connect(c.frequency);c.connect(g);oscs=[c,m];dur=4;env(g,at,v,0.004,dur);
+  }else if(type==='ep'){ // エレピ風：やわらかい音に、ゆっくりした揺れ（トレモロ）をかける
+    var o1=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain(),tr=ac.createGain();
+    o1.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=0.18;o1.connect(tr);o2.connect(g2);g2.connect(tr);
+    lfo.frequency.value=4.2;lg.gain.value=0.35;tr.gain.value=0.7;lfo.connect(lg);lg.connect(tr.gain);tr.connect(g);
+    oscs=[o1,o2,lfo];dur=3.6;env(g,at,v*1.2,0.01,dur);
+  }else{ // オルゴール／ピアノ風：基音と倍音をすぐ減衰させる
+    var parts=type==='box'?[[1,1],[3,0.12],[5.1,0.04]]:[[1,1],[2,0.38],[3,0.12],[4.02,0.05]];dur=type==='box'?2.2:3;
+    parts.forEach(function(pt,i){var o=ac.createOscillator(),og=ac.createGain();o.frequency.value=f*pt[0];if(i===0)o.detune.value=(Math.random()-0.5)*6;
+      og.gain.value=pt[1];o.connect(og);og.connect(g);oscs.push(o);});
+    env(g,at,v,type==='box'?0.003:0.008,dur);
+  }
+  oscs.forEach(function(o){o.start(at);o.stop(at+dur+0.2);});
+}
+function pad(notes,at,len,lp){ // 下に敷く和音：ゆっくり立ち上がって、ゆっくり消える
+  var g=ac.createGain(),f1=ac.createBiquadFilter();f1.type='lowpass';f1.frequency.value=Math.min(900,lp*0.6);g.connect(f1);f1.connect(bgm.g);
+  bgm.pads.push(g);if(bgm.pads.length>6)bgm.pads.shift();
+  g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(0.035,at+2.5);g.gain.setValueAtTime(0.035,at+len-1);g.gain.linearRampToValueAtTime(0.0001,at+len+2);
+  notes.forEach(function(n){[-5,5].forEach(function(dt){var o=ac.createOscillator();o.type='triangle';o.frequency.value=hz(n-12);o.detune.value=dt;o.connect(g);o.start(at);o.stop(at+len+2.2);});});
+}
+function reverbIR(sec){
+  var sr=ac.sampleRate,n=sr*sec,b=ac.createBuffer(2,n,sr);
+  for(var c=0;c<2;c++){var d=b.getChannelData(c);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);}
+  return b;
+}
+function startBGM(){
+  bgm.out=ac.createGain();bgm.out.gain.value=S.bgm/100*3.2;bgm.out.connect(master);
+  bgm.g=ac.createGain();bgm.g.gain.value=1;
+  var dry=ac.createGain();dry.gain.value=0.7;var cv2=ac.createConvolver();cv2.buffer=reverbIR(3.2);var wet=ac.createGain();wet.gain.value=0.45;
+  bgm.g.connect(dry);dry.connect(bgm.out);bgm.g.connect(cv2);cv2.connect(wet);wet.connect(bgm.out);
+  bgm.t0=ac.currentTime+0.5;bgm.beat=0;
+  bgm.timer=setInterval(schedBGM,120);
+}
+function schedBGM(){
+  if(!ac||ac.state!=='running')return;
+  var md0=moodNow();
+  if(bgm.mood&&md0!==bgm.mood&&bgm.beat%8!==0){ // 天気が変わったら、鳴っている和音を消して、次の拍から新しい曲調にする
+    var now=ac.currentTime;bgm.pads.forEach(function(g){g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0.0001,now+1.2);});
+    bgm.beat=0;bgm.t0=Math.max(bgm.t0,now+0.6);
+  }
+  while(bgm.t0<ac.currentTime+0.4){
+    var at=bgm.t0,M;
+    if(bgm.beat%8===0){ // 和音の変わり目で、天気に合わせて曲調を切り替える
+      var md=moodNow();if(md!==bgm.mood){bgm.mood=md;bgm.ci=0;}else bgm.ci=(bgm.ci+1)%4;
+      M=MOODS[bgm.mood];var ch=M.ch[bgm.ci];
+      pad(ch,at,8*60/M.bpm,M.lp);
+      voice(M.inst==='bell'?'piano':M.inst,hz(ch[0]-12),at,0.05,M.lp*0.5); // 低い根音
+    }
+    M=MOODS[bgm.mood];
+    if(Math.random()<M.den*(bgm.beat%2?0.7:1.2)){ // 前の音の近くへ、ゆっくり歩くように選ぶ
+      bgm.mi=Math.max(0,Math.min(M.sc.length-1,bgm.mi+Math.round((Math.random()-0.5)*3.2)));
+      voice(M.inst,hz(M.sc[bgm.mi]),at+(Math.random()-0.5)*0.03,0.045+Math.random()*0.025,M.lp);
+      if(M.arp&&Math.random()<0.3){var bt=60/M.bpm/3;for(var k=1;k<3&&bgm.mi+k*2<M.sc.length;k++)voice(M.inst,hz(M.sc[bgm.mi+k*2]),at+bt*k,0.035,M.lp);} // 晴れの日は、ときどき駆け上がる
+    }
+    bgm.beat++;bgm.t0+=60/M.bpm;
+  }
+}
+
+/* ---------- ループ ---------- */
+var lastTs=0,entered=false;
+function frame(ts){
+  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;t+=dt;
+  var h=hourNow();if(Math.abs(h-skyH)>0.002||raining+'/'+snowing!==sky.r){calcSky(h);skyH=h;sky.r=raining+'/'+snowing;}
+  if(entered)updateCat(dt);
+  updateEyes(dt);
+  drawRoom(dt);drawCat();drawLight();
+  updateAudio();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 画面を消さない ---------- */
+var lock=null;
+function keepAwake(){if(!('wakeLock' in navigator)||!entered)return;navigator.wakeLock.request('screen').then(function(l){lock=l;}).catch(function(){});}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){keepAwake();if(ac&&ac.state!=='running')ac.resume();}
+});
+
+/* ---------- 操作 ---------- */
+document.getElementById('enterBtn').addEventListener('click',function(e){
+  e.stopPropagation();entered=true;startAudio();keepAwake();
+  document.getElementById('start').classList.add('hide');
+});
+var panel=document.getElementById('panel'),hideT=0;
+function showPanel(){panel.classList.add('show');panel.setAttribute('aria-hidden','false');bump();}
+function hidePanel(){panel.classList.remove('show');panel.setAttribute('aria-hidden','true');clearTimeout(hideT);}
+function bump(){clearTimeout(hideT);hideT=setTimeout(hidePanel,5000);}
+cv.addEventListener('click',function(e){
+  if(!entered)return;
+  if(hitCat(e.clientX,e.clientY)){
+    hidePanel();
+    if(cat.pose==='B'){if(!cat.slowT){cat.dozeUntil=0;cat.slowT=t+0.3;purrFor(9+Math.random()*4);}} // ゆっくりまばたき＝「敵じゃないよ」の合図
+    else cat.flick=1;
+    return;
+  }
+  panel.classList.contains('show')?hidePanel():showPanel();
+});
+['pointerdown','input','change'].forEach(function(ev){panel.addEventListener(ev,bump);});
+
+var vol=document.getElementById('vol'),bgmv=document.getElementById('bgmv');vol.value=S.vol;bgmv.value=S.bgm;
+function syncOut(){document.getElementById('volOut').textContent=S.vol;document.getElementById('bgmOut').textContent=S.bgm;}
+bgmv.addEventListener('input',function(){S.bgm=+bgmv.value;syncOut();save();if(bgm.out)bgm.out.gain.setTargetAtTime(S.bgm/100*3.2,ac.currentTime,0.05);});
+syncOut();
+vol.addEventListener('input',function(){S.vol=+vol.value;syncOut();save();if(master)master.gain.setTargetAtTime(volGain(),ac.currentTime,0.05);});
+[].forEach.call(document.querySelectorAll('.seg'),function(sg){
+  var k=sg.dataset.k,bs=[].slice.call(sg.querySelectorAll('button'));
+  function sync(){bs.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===S[k]?'true':'false');});}
+  sync();
+  bs.forEach(function(b){b.addEventListener('click',function(){
+    S[k]=b.dataset.v;sync();save();
+    if(k==='weather')applyWeather();
+    skyH=-1;
+  });});
+});
+
+document.getElementById('locBtn').addEventListener('click',function(){
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(function(p){
+    S.loc=[Math.round(p.coords.latitude*10)/10,Math.round(p.coords.longitude*10)/10];save();real.ok=false;applyWeather();fetchWeather();
+  },function(){},{timeout:10000,maximumAge:3600000});
+});
+applyWeather();
+if(location.hash==='#debug')window.__neko={cat:cat,S:S,place:placeAt,L:L,bgm:bgm,mood:function(){return moodNow();},nodes:function(){return {ac:ac,rain:rainG,purr:purrG,master:master,purrOn:function(){purrFor(60);}};}};
+calcSky(hourNow());resize();placeAt('sill');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
