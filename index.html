@@ -17,38 +17,106 @@
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="lab.css?v=20261128c">
+<style>
+/* ---------- トップ専用：その場で遊べる「えらいボタン」 ---------- */
+:root { --stamp: #d8362b; --stamp-deep: #a92219; --stamp-ink: #fff6f3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stamp: #e9503f; --stamp-deep: #b8301f; } }
+.top-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; margin-bottom: 56px; }
+.top-hero h1 { font-size: clamp(26px, 4.2vw, 42px); line-height: 1.35; margin: 0 0 12px; }
+.top-hero h1 em { font-style: normal; color: var(--accent); }
+.top-hero__lead { color: var(--ink-muted); margin: 0; font-size: 15.5px; }
+.toy { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px 18px 20px; text-align: center; box-shadow: var(--shadow-lift); }
+.toy__head { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); margin-bottom: 6px; }
+.toy__head b { color: var(--accent-text); font-weight: 500; }
+#msg { min-height: 4.4em; display: flex; align-items: center; justify-content: center; font-family: var(--font-maru); font-weight: 700; font-size: 19px; line-height: 1.55; margin: 4px 6px 14px; text-wrap: balance; transition: transform .12s ease-out; }
+#msg.t1 { font-size: 24px; } #msg.t2 { font-size: 21px; transform: rotate(-2deg); }
+#msg.t3 { font-size: 17px; transform: rotate(4deg); opacity: .75; }
+#press { width: 150px; height: 150px; border-radius: 50%; border: none; background: var(--stamp); color: var(--stamp-ink); font-family: var(--font-maru); font-weight: 900; font-size: 36px; letter-spacing: .06em; cursor: pointer; box-shadow: inset 0 0 0 7px var(--stamp), inset 0 0 0 10px var(--stamp-ink), 0 9px 0 var(--stamp-deep); transition: transform .06s, box-shadow .06s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#press.down { transform: translateY(7px); box-shadow: inset 0 0 0 7px var(--stamp), inset 0 0 0 10px var(--stamp-ink), 0 2px 0 var(--stamp-deep); }
+#press:disabled { filter: grayscale(.7); opacity: .6; cursor: default; }
+.toy__foot { margin-top: 16px; font-size: 13.5px; color: var(--ink-muted); min-height: 1.6em; }
+.toy__foot a { color: var(--accent-text); font-weight: 700; text-decoration: none; }
+
+/* ---------- 最新の実験 ---------- */
+.feature { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); overflow: hidden; }
+.feature img { width: 100%; height: 100%; aspect-ratio: 1200 / 630; object-fit: cover; display: block; background: var(--tint-cool); }
+.feature__body { padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
+.feature__body h3 { margin: 0 !important; font-size: 22px !important; }
+.feature__body p { margin: 0; color: var(--ink-muted); font-size: 14.5px; }
+.feature__body .lab-btn { align-self: flex-start; margin-top: auto; }
+
+/* ---------- 道具箱への帯 ---------- */
+.shelf { background: var(--ink); color: var(--paper); border-radius: var(--radius-xl); padding: 22px 22px 20px; }
+.shelf__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.shelf__head h2 { margin: 0 !important; font-size: 22px !important; color: var(--paper); }
+.shelf__head span { font-family: var(--font-mono); font-size: 13px; opacity: .75; }
+.shelf__strip { display: flex; gap: 10px; overflow-x: auto; padding: 14px 0 12px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.shelf__strip::-webkit-scrollbar { display: none; }
+.shelf__strip a { flex: 0 0 132px; scroll-snap-align: start; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.08); }
+.shelf__strip img { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; }
+.shelf__cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.shelf__cats a { color: var(--paper); text-decoration: none; font-size: 14px; padding: 6px 14px; border-radius: var(--radius-pill); border: 1px solid rgba(255,255,255,.28); }
+.shelf__cats a:hover { border-color: var(--paper); }
+.shelf__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.shelf .lab-btn--ghost { color: var(--paper); border-color: rgba(255,255,255,.35); }
+
+@media (max-width: 720px) {
+  .top-hero { grid-template-columns: 1fr; gap: 22px; margin-bottom: 44px; }
+  .feature { grid-template-columns: 1fr; }
+  .feature img { height: auto; }
+}
+@media (prefers-reduced-motion: reduce) { #msg, #press { transition: none; } }
+</style>
 </head>
 <body>
 <main class="lab-page lab-page--wide">
 
 <nav class="lab-nav" aria-label="サイト内">
 <span class="lab-tag">会社員のAI実験室</span>
-<div class="lab-nav__links"><a href="#works">作品一覧</a><a href="https://note.com/hideai_lab" target="_blank" rel="noopener">note</a></div>
+<div class="lab-nav__links"><a href="tools.html">道具箱</a><a href="https://note.com/hideai_lab" target="_blank" rel="noopener">note</a></div>
 </nav>
 
-<section class="lab-hero">
+<section class="top-hero">
 <div>
 <p class="lab-hero__kicker">WEEKEND × AI LAB</p>
 <h1>会社員が週末、<br><em>"あったらいいな"</em>を<br>AIと作ってみる実験室。</h1>
-<p class="lab-hero__lead">役に立つものも、立たないものもあります。インストール不要。ブラウザで開いて、30秒で遊べます。</p>
-<div class="lab-hero__actions">
-<a class="lab-btn lab-btn--primary" href="#works">作品を見る ↓</a>
-<button type="button" class="lab-btn lab-btn--ghost" id="random">ランダムで1つ遊ぶ</button>
+<p class="top-hero__lead">役に立つものも、立たないものもあります。<br>説明より、まずはひと押しどうぞ。</p>
 </div>
-</div>
-<div class="lab-mosaic" aria-label="作品の例">
-<a href="erai-button.html"><img src="og-erai-button.png" alt="えらいボタン"></a>
-<a href="shirahadori.html"><img src="og-shirahadori.png" alt="真剣白刃取り"></a>
-<a href="hasamaruna/"><img src="og-hasamaruna.png" alt="百合の間に挟まるな！"></a>
-<a href="nomikai-battle.html"><img src="og-nomikai-battle.png" alt="飲み会ネタバトル"></a>
+<div class="toy" aria-label="えらいボタン（お試し）">
+<div class="toy__head"><span>実験 No.005 えらいボタン</span><b id="mood">ていねい</b></div>
+<p id="msg" aria-live="polite">押すと、ほめます。</p>
+<button id="press" type="button" aria-label="ほめてもらう">ほめて</button>
+<p class="toy__foot" id="foot">連打すると、ほめ方が雑になります。</p>
 </div>
 </section>
 
-<section class="lab-sec" id="works">
-<div class="lab-sec__head"><h2>実験作品<span id="count" style="font-size:14px;color:var(--ink-muted);font-weight:400;margin-left:8px"></span></h2><a href="tools.html">種類で絞り込む →</a></div>
-<div class="lab-grid" id="latest"><p><a href="tools.html">作品一覧を開く →</a></p></div>
+<section class="lab-sec" id="latest-sec" hidden>
+<div class="lab-sec__head"><h2>最新の実験</h2><span id="latest-no" style="font-family:var(--font-mono);font-size:13px;color:var(--ink-muted)"></span></div>
+<div class="feature" id="latest"></div>
+</section>
+
+<section class="lab-sec">
+<div class="shelf">
+<div class="shelf__head"><h2>道具箱</h2><span id="shelf-count">作品一覧</span></div>
+<div class="shelf__strip" id="strip" aria-label="作品のサムネイル"></div>
+<div class="shelf__cats" id="cats">
+<a href="tools.html#solo">ひとりで遊ぶ</a><a href="tools.html#group">みんなで遊ぶ</a><a href="tools.html#useful">地味に便利</a>
+</div>
+<div class="shelf__actions">
+<a class="lab-btn lab-btn--primary" href="tools.html">道具箱を開く →</a>
+<button type="button" class="lab-btn lab-btn--ghost" id="random">ランダムで1つ遊ぶ</button>
+</div>
+</div>
+</section>
+
+<section class="lab-sec">
+<div class="lab-sec__head"><h2>作っている様子</h2></div>
+<div class="lab-panels">
+<div class="lab-panel"><h3>note</h3><p>どんなやり取りを経て作ったか、使い方と一緒に書いています。</p><a href="https://note.com/hideai_lab" target="_blank" rel="noopener">noteを読む →</a></div>
+<div class="lab-panel"><h3>YouTubeショート・Instagram</h3><p>作ったものを1分ほどの動画で紹介しています。</p><div class="lab-links"><a href="https://www.youtube.com/@ai_kaishain_lab" target="_blank" rel="noopener">YouTube →</a><a href="https://www.instagram.com/ai_kaishain_lab/" target="_blank" rel="noopener">Instagram →</a></div></div>
+</div>
 </section>
 
 <footer class="lab-footer">
@@ -57,28 +125,74 @@
 </footer>
 </main>
 <script>
+/* ---------- えらいボタン（お試し版：10回で燃えつき、続きは本家で） ---------- */
 (function(){
-  var fallback=['erai-button.html','shirahadori.html','hasamaruna/','kaishaku/','teiji/','achira/','saruyama/','nomikai-battle.html','moyamoya-hanabi.html','dare-no-kaito.html','cost-per-use.html','ito-odai-maker/','guitar-2chord.html','globe.html'];
+  var TIERS = [
+    { upTo: 2, mood: "ていねい", msgs: [
+      "えらい！今日もちゃんと起きて、ここまで来ました。立派です。",
+      "えらいです。あなたの頑張りは、ちゃんと見ています。",
+      "えらい！ほめられに来るという判断が、まず正しいです。",
+      "えらい。机に向かった。それはもう、ほぼ仕事です。",
+      "えらいです。「いったん持ち帰ります」も、立派な判断です。",
+      "えらいです。やらなかったことより、やったことを数えましょう。"
+    ]},
+    { upTo: 5, mood: "ふつう", msgs: ["えらい！","えらいね。","えらいえらい。","やるじゃん。","花丸です。","優勝。","天才か。","100点。"] },
+    { upTo: 7, mood: "雑", msgs: ["はいはい、えらい。","えら。","さっきも言ったよ。","えらい（棒読み）","以下同文。","えらいの在庫、残りわずか。","（スマホを見ながら）えらい。"] },
+    { upTo: 9, mood: "かなり雑", msgs: ["え。","うん。","ｴﾗｲ","（既読）","（目をそらす）","えらいは品切れです。","ｸﾞｯ"] }
+  ];
+  var LIMIT = 10, n = 0, last = "";
+  var msg = document.getElementById("msg"), btn = document.getElementById("press"),
+      mood = document.getElementById("mood"), foot = document.getElementById("foot");
+  function tier(k){ for (var i=0;i<TIERS.length;i++) if (k<=TIERS[i].upTo) return i; return TIERS.length-1; }
+  function pick(list){ var m; do { m = list[Math.floor(Math.random()*list.length)]; } while (list.length>1 && m===last); last=m; return m; }
+  function press(){
+    n++;
+    if (n >= LIMIT) {
+      msg.className = ""; msg.textContent = "ほめ疲れました。今度はそっちの番です。";
+      mood.textContent = "燃えつき"; btn.disabled = true;
+      foot.innerHTML = 'ほめ係を復活させるには → <a href="erai-button.html">声つきの本家で遊ぶ</a>';
+      return;
+    }
+    var t = tier(n); msg.className = "t" + t; msg.textContent = pick(TIERS[t].msgs); mood.textContent = TIERS[t].mood;
+    if (n === 4) foot.innerHTML = '声つきの本家は <a href="erai-button.html">こちら</a>';
+  }
+  btn.addEventListener("click", press);
+  btn.addEventListener("pointerdown", function(){ btn.classList.add("down"); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(t){ btn.addEventListener(t, function(){ btn.classList.remove("down"); }); });
+})();
+
+/* ---------- 道具箱（tools.html）から、最新の実験とサムネイルの帯を作る ---------- */
+(function(){
+  var fallback=['erai-button.html','shirahadori.html','hasamaruna/','kaishaku/','teiji/','achira/','saruyama/','nomikai-battle.html','moyamoya-hanabi.html','dare-no-kaito.html','cost-per-use.html','ito-odai-maker/','guitar-2chord.html','globe.html','takibi/'];
   var urls=fallback;
-  document.getElementById('random').addEventListener('click',function(){
-    location.href=urls[Math.floor(Math.random()*urls.length)];
-  });
-  var LABEL={solo:'ひとりで遊ぶ',group:'みんなで遊ぶ',useful:'地味に便利'};
+  document.getElementById('random').addEventListener('click',function(){ location.href=urls[Math.floor(Math.random()*urls.length)]; });
   fetch('tools.html').then(function(r){return r.text()}).then(function(html){
     var doc=new DOMParser().parseFromString(html,'text/html');
     var cards=[].slice.call(doc.querySelectorAll('#list > .lab-card'));
     cards.sort(function(a,b){return b.dataset.added-a.dataset.added});
     urls=cards.map(function(c){return c.querySelector('.lab-card__go').getAttribute('href')});
-    var box=document.getElementById('latest');box.innerHTML='';document.getElementById('count').textContent='全'+cards.length+'本';
-    cards.forEach(function(c,i){
-      var el=document.importNode(c,true);
-      el.querySelectorAll('.lab-card__note').forEach(function(n){n.remove()});
-      var m=document.createElement('div');m.className='lab-meta';
-      m.innerHTML='<span>実験 No.'+('00'+c.dataset.added).slice(-3)+'</span>'+(i===0?'<span class="lab-badge lab-badge--new">NEW</span>':'')+(LABEL[c.dataset.tag]?'<span class="lab-badge lab-badge--tag">'+LABEL[c.dataset.tag]+'</span>':'');
-      var b=el.querySelector('.lab-card__body');b.insertBefore(m,b.firstChild);
-      box.appendChild(el);
+    document.getElementById('shelf-count').textContent='全'+cards.length+'本';
+    var count={solo:0,group:0,useful:0};
+    cards.forEach(function(c){ if (c.dataset.tag in count) count[c.dataset.tag]++; });
+    [].forEach.call(document.querySelectorAll('#cats a'),function(a){ var k=a.getAttribute('href').split('#')[1]; if (count[k]) a.textContent+='　'+count[k]; });
+    // 最新の実験：いちばん新しい1本
+    var c=cards[0], go=c.querySelector('.lab-card__go'), img=c.querySelector('img');
+    var box=document.getElementById('latest');
+    box.innerHTML='<a href="'+go.getAttribute('href')+'" tabindex="-1"><img src="'+img.getAttribute('src')+'" alt=""></a>'+
+      '<div class="feature__body"><h3></h3><p></p><a class="lab-btn lab-btn--primary" href="'+go.getAttribute('href')+'">遊んでみる ▶</a></div>';
+    box.querySelector('h3').textContent=c.querySelector('.lab-card__title').textContent;
+    box.querySelector('p').textContent=c.querySelector('.lab-card__desc').textContent;
+    var dd=(c.dataset.date||'').split('-');
+    document.getElementById('latest-no').textContent='実験 No.'+('00'+c.dataset.added).slice(-3)+(dd.length===3?'・'+(+dd[1])+'/'+(+dd[2])+'公開':'');
+    document.getElementById('latest-sec').hidden=false;
+    // サムネイルの帯（2本目以降）
+    var strip=document.getElementById('strip');
+    cards.slice(1).forEach(function(c){
+      var a=document.createElement('a'); a.href=c.querySelector('.lab-card__go').getAttribute('href');
+      var i=document.createElement('img'); i.src=c.querySelector('img').getAttribute('src'); i.alt=c.querySelector('.lab-card__title').textContent; i.loading='lazy';
+      a.appendChild(i); strip.appendChild(a);
     });
-    if (window.labAnimWatch) window.labAnimWatch(box);
+    if (window.labAnimWatch) window.labAnimWatch();
   }).catch(function(){});
 })();
 </script>

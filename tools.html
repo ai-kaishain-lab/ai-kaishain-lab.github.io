@@ -21,13 +21,21 @@
 <style>
 .sort { display: flex; align-items: center; gap: var(--space-8); margin: 0 0 18px; font-size: 14px; color: var(--ink-muted); }
 .sort select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 8px 12px; min-height: 40px; }
+.lab-nav__links a[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--accent); }
+.pace { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); margin: -6px 0 18px; }
+.pace b { color: var(--accent-text); font-weight: 500; }
 </style>
 </head>
 <body>
 <main class="lab-page lab-page--wide">
+<nav class="lab-nav" aria-label="サイト内">
 <a class="lab-tag" href="index.html">会社員のAI実験室</a>
+<div class="lab-nav__links"><a href="index.html">トップ</a><a href="tools.html" aria-current="page">道具箱</a><a href="https://note.com/hideai_lab" target="_blank" rel="noopener">note</a></div>
+</nav>
+<p class="lab-hero__kicker" style="margin:0">TOOLBOX ／ 作品一覧</p>
 <h1>道具箱</h1>
 <p class="lab-lead">会社員が週末、"あったらいいな"をAIと作ってみた道具を置いています。役に立つものも、立たないものもあります。インストール不要で、ブラウザで開くだけで使えます。</p>
+<p class="pace" id="pace"></p>
 <div class="lab-toolbar">
 <div class="lab-chips" role="group" aria-label="種類で絞り込む">
 <button type="button" class="lab-chip" data-filter="all" aria-pressed="true">すべて</button>
@@ -38,63 +46,63 @@
 <div class="sort"><label for="sort">並び順</label><select id="sort" autocomplete="off"><option value="new">新しい順</option><option value="name">名前順</option></select><button type="button" class="lab-btn lab-btn--ghost" id="random" style="min-height:40px;padding:0 14px;font-size:14px">ランダムで1つ</button></div>
 </div>
 <div class="list lab-grid" id="list">
-<div class="lab-card" data-added="15" data-tag="solo" data-yomi="ぼんやりたきび">
+<div class="lab-card" data-date="2026-12-05" data-added="15" data-tag="solo" data-yomi="ぼんやりたきび">
 <img src="og-takibi.png" alt="ぼんやり焚き火" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">ぼんやり焚き火</h2><p class="lab-card__desc">何もしない時間を、火にあずける。毎回ちがう形でゆらぐ炎と、パチパチ・ゴトッという焚き火の音だけのアプリです。操作はほとんどありません。眺めてぼーっとするためのものです。イヤホン推奨。</p><a class="lab-card__go" href="takibi/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="14" data-tag="solo" data-yomi="さるやまのまうんと">
+<div class="lab-card" data-date="2026-12-04" data-added="14" data-tag="solo" data-yomi="さるやまのまうんと">
 <img src="og-saruyama.png" alt="サル山のマウント" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">サル山のマウント</h2><p class="lab-card__desc">自慢は積もって、山になる。サル山商事の同期・カオルが自慢するたびに、足元の山（マウント）がぐんぐん伸びていきます。受け流す・張り合う・へりくだるの3択で、全8問の平和なランチを目指すゲームです。エンディングは8種類。</p><a class="lab-card__go" href="saruyama/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="13" data-tag="solo" data-yomi="あちらのおきゃくさまからです">
+<div class="lab-card" data-date="2026-12-01" data-added="13" data-tag="solo" data-yomi="あちらのおきゃくさまからです">
 <img src="og-achira.png" alt="あちらのお客様からです" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">あちらのお客様からです</h2><p class="lab-card__desc">グラス一杯で、恋を届けろ。バーのカウンターでグラスを引っぱって、はなして、滑らせるゲームです。お客様の前にぴたりと止めればデート成立、強すぎれば酒をかけられ、弱すぎれば気づいてもらえません。ある人の前にぴったり止めると……？</p><a class="lab-card__go" href="achira/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="12" data-tag="solo" data-yomi="ていじでかえらせて">
+<div class="lab-card" data-date="2026-11-30" data-added="12" data-tag="solo" data-yomi="ていじでかえらせて">
 <img src="og-teiji.png" alt="定時で帰らせて" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">定時で帰らせて</h2><p class="lab-card__desc">17:59、退勤ボタンへ走れ。「ちょっといい？」と呼び止める上司はジャンプで、頭の上を飛んでくる吹き出しやチャット通知はしゃがんでかわす、20秒ちょっとのランゲームです。結末は定時退社・残業・終電、そしてなぜか昇進。</p><a class="lab-card__go" href="teiji/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="11" data-tag="solo" data-yomi="かいしゃくちがいをはじけ">
+<div class="lab-card" data-date="2026-11-28" data-added="11" data-tag="solo" data-yomi="かいしゃくちがいをはじけ">
 <img src="og-kaishaku.png" alt="解釈違いを弾け！" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">解釈違いを弾け！</h2><p class="lab-card__desc">「この子は、そんなこと言わない」。クールな先輩レイと元気な後輩ハルの場面カードを、二人らしければ右、解釈違いなら左にスワイプで仕分けるゲームです。判断の根拠はすべて短い物語の中に。読み込むほど強くなります。</p><a class="lab-card__go" href="kaishaku/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="10" data-tag="solo" data-yomi="ゆりのあいだにはさまるな">
+<div class="lab-card" data-date="2026-11-27" data-added="10" data-tag="solo" data-yomi="ゆりのあいだにはさまるな">
 <img src="og-hasamaruna.png" alt="百合の間に挟まるな！" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">百合の間に挟まるな！</h2><p class="lab-card__desc">おじゃま虫を、ぶっ飛ばせ。桜の下のベンチで寄り添うふたりの間に、おじゃま虫が割り込もうとやってきます。タップでぶっ飛ばして、30秒守りきるゲームです。結末はあなたの守り方しだい。</p><a class="lab-card__go" href="hasamaruna/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="9" data-tag="group" data-yomi="のみかいねたばとる">
+<div class="lab-card" data-date="2026-11-21" data-added="9" data-tag="group" data-yomi="のみかいねたばとる">
 <img src="og-nomikai-battle.png" alt="飲み会ネタバトル" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">飲み会ネタバトル</h2><p class="lab-card__desc">ハンバーガーやはがきなど身近なものの「今の値段」と、ファミコン発売みたいな出来事の「年」を当てるゲーム。スマホ1台を順番に回して全員が予想を入れ、正解に近い順に点数が入ります。点数で競うだけなので、負けても飲まなくて大丈夫です。</p><a class="lab-card__go" href="nomikai-battle.html">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="8" data-tag="group" data-yomi="だれのかいとうでしょう">
+<div class="lab-card" data-date="2026-11-20" data-added="8" data-tag="group" data-yomi="だれのかいとうでしょう">
 <img src="og-dare-no-kaito.png" alt="誰の回答でしょう？" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">誰の回答でしょう？</h2><p class="lab-card__desc">飲み会の話のネタに。お題に全員がこっそり答えて、誰が書いたかを当て合うゲームです。スマホ1台を順番に回して入力するだけで、推理は指差しでアナログに。すぐ遊べる基本編と、駆け引きのある応用編があります。</p><a class="lab-card__go" href="dare-no-kaito.html">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="7" data-tag="solo" data-yomi="しんけんしらはどり">
+<div class="lab-card" data-date="2026-11-16" data-added="7" data-tag="solo" data-yomi="しんけんしらはどり">
 <img src="og-shirahadori.png" alt="真剣白刃取り" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">真剣白刃取り</h2><p class="lab-card__desc">0.18秒の太刀を、見切れるか。振り下ろされる刀を、左右の親指を寄せて挟み取る体感ミニゲーム。最後の一太刀は人間の反応速度より速いので、見てからでは間に合いません。相手の動きを読めるかが勝負です。スマホの縦画面専用です。</p><a class="lab-card__go" href="shirahadori.html">開く ▶</a><a class="lab-card__note" href="shirahadori-en.html" lang="en">English ver.</a></div>
 </div>
-<div class="lab-card" data-added="6" data-tag="solo" data-yomi="もやもやはなび">
+<div class="lab-card" data-date="2026-11-15" data-added="6" data-tag="solo" data-yomi="もやもやはなび">
 <img src="og-moyamoya-hanabi.png" alt="モヤモヤ花火" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">モヤモヤ花火</h2><p class="lab-card__desc">吐き出して、スッキリ。イライラ・モヤモヤしたときに、画面をこすったり連打したりするだけのアプリ。こすると光の帯と火花、連打するとコンボで音が上がっていきます。ゲージが満タンになったら、最後は深呼吸でひと息。</p><a class="lab-card__go" href="moyamoya-hanabi.html">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="5" data-tag="solo" data-yomi="えらいぼたん">
+<div class="lab-card" data-date="2026-11-11" data-added="5" data-tag="solo" data-yomi="えらいぼたん">
 <img src="og-erai-button.png" alt="えらいボタン" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">えらいボタン</h2><p class="lab-card__desc">押すとほめられるだけのボタン。連打すると、ほめ方がだんだん雑になります。最後まで連打すると何かが起きます。</p><a class="lab-card__go" href="erai-button.html">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="4" data-tag="useful" data-yomi="いっかいあたりいくらでんたく">
+<div class="lab-card" data-date="2026-11-08" data-added="4" data-tag="useful" data-yomi="いっかいあたりいくらでんたく">
 <img src="og-cost-per-use.png" alt="1回あたりいくら？電卓" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">1回あたりいくら？電卓</h2><p class="lab-card__desc">安いのと高いの、結局どっちがおトク？値段・もった期間・使う回数を入れると「1回あたりの値段」で比べられます。高いほうが何か月もてば元が取れるかも分かります。</p><a class="lab-card__go" href="cost-per-use.html">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="3" data-tag="group" data-yomi="すうじでかたれおだいめーかー">
+<div class="lab-card" data-date="2026-11-07" data-added="3" data-tag="group" data-yomi="すうじでかたれおだいめーかー">
 <img src="og-ito.png" alt="数字で語れ！お題メーカー" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">数字で語れ！お題メーカー</h2><p class="lab-card__desc">カードゲーム「ito」で遊ぶときのお題ジェネレーター（非公式）。オリジナルのお題と「場面×ものさし」の組み合わせで毎回ちがうお題が出ます。1〜100の数字配りと答え合わせも、スマホ1台でできます。</p><a class="lab-card__go" href="ito-odai-maker/">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="2" data-tag="useful" data-yomi="つーこーどきょくさがし">
+<div class="lab-card" data-date="2026-11-07" data-added="2" data-tag="useful" data-yomi="つーこーどきょくさがし">
 <img src="og-guitar-2chord.png" alt="2コード曲さがし" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">2コード曲さがし</h2><p class="lab-card__desc">ギターを教える人のための道具。コードを2つタップすると、その2つだけで弾ける曲が指の移動が少ない順に並びます。インストール不要・ブラウザで開くだけで、レッスン中にスマホからすぐ使えます。</p><a class="lab-card__go" href="guitar-2chord.html">開く ▶</a></div>
 </div>
-<div class="lab-card" data-added="1" data-tag="useful" data-yomi="まわせるちきゅうぎ">
+<div class="lab-card" data-date="2026-11-07" data-added="1" data-tag="useful" data-yomi="まわせるちきゅうぎ">
 <img src="og-globe.png" alt="回せる地球儀" loading="lazy">
 <div class="lab-card__body"><h2 class="lab-card__title">回せる地球儀</h2><p class="lab-card__desc">平面だと歪む世界地図を、ドラッグで回せる地球儀に。拡大すると国名が出て、国名検索でその国まで回ります。スマホは指で回せます。</p><a class="lab-card__go" href="globe.html">開く ▶</a></div>
 </div>
@@ -113,9 +121,17 @@ var newest=Math.max.apply(null,cards.map(function(c){return +c.dataset.added}));
 cards.forEach(function(c){
   var m=document.createElement('div');m.className='lab-meta';
   var n=('00'+c.dataset.added).slice(-3);
-  m.innerHTML='<span>実験 No.'+n+'</span>'+(+c.dataset.added===newest?'<span class="lab-badge lab-badge--new">NEW</span>':'')+(LABEL[c.dataset.tag]?'<span class="lab-badge lab-badge--tag">'+LABEL[c.dataset.tag]+'</span>':'');
+  var dd=c.dataset.date.split('-');
+  m.innerHTML='<span>実験 No.'+n+'</span><span>'+(+dd[1])+'/'+(+dd[2])+'公開</span>'+(+c.dataset.added===newest?'<span class="lab-badge lab-badge--new">NEW</span>':'')+(LABEL[c.dataset.tag]?'<span class="lab-badge lab-badge--tag">'+LABEL[c.dataset.tag]+'</span>':'');
   var b=c.querySelector('.lab-card__body');b.insertBefore(m,b.firstChild);
 });
+// 作るペース：最初の公開日から今日までの日数と本数
+(function(){
+  var ds=cards.map(function(c){return c.dataset.date}).sort();
+  var first=new Date(ds[0]+'T00:00:00+09:00'),days=Math.max(1,Math.floor((Date.now()-first)/864e5)+1);
+  var f=ds[0].split('-');
+  document.getElementById('pace').innerHTML=(+f[1])+'/'+(+f[2])+'の開店から<b>'+days+'日で'+cards.length+'本</b>。だいたい<b>'+(days/cards.length).toFixed(1)+'日に1本</b>のペースです。';
+})();
 function apply(){
   cards.sort(sel.value==='name'?function(a,b){return a.dataset.yomi.localeCompare(b.dataset.yomi,'ja')}:function(a,b){return b.dataset.added-a.dataset.added});
   cards.forEach(function(c){list.appendChild(c)});
@@ -129,6 +145,8 @@ window.addEventListener('pageshow',apply);// 「戻る」で並び順の表示�
     cards.forEach(function(c){c.hidden=!(f==='all'||c.dataset.tag===f)});
   });
 });
+// トップの「ひとりで遊ぶ」などから来たときは、その種類で絞り込んでおく
+var h=location.hash.slice(1),hb=document.querySelector('.lab-chip[data-filter="'+h+'"]');if(hb)hb.click();
 document.getElementById('random').addEventListener('click',function(){
   var vis=cards.filter(function(c){return !c.hidden});
   var a=vis[Math.floor(Math.random()*vis.length)].querySelector('.lab-card__go');
