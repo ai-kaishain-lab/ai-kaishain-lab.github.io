@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- © 2026 会社員のAI実験室 https://ai-kaishain-lab.github.io/ -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="会社員のAI実験室">
+<meta name="copyright" content="© 2026 会社員のAI実験室">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>遠征、行く？迷う 総額シミュレーター｜推し活の交通費・宿代をまとめて比較</title>
+<meta name="description" content="推し活の遠征、新幹線・夜行バス・飛行機・車のどれで行く？チケット・グッズ・宿代まで入れた総額と、所要時間・体のきつさを並べて比べる無料のシミュレーター。結果はきっぷ型の画像で保存できます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="遠征、行く？迷う 総額シミュレーター｜会社員のAI実験室">
+<meta property="og:description" content="新幹線か、夜行バスか。宿まで入れた総額・時間・体のきつさで比べて、行くならこのプランを1枚のきっぷに。">
+<meta property="og:url" content="https://ai-kaishain-lab.github.io/ensei/">
+<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-ensei.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../lab.css">
+<style>
+  /* 配色・書体は共通の lab.css から。このページ固有の主役は「きっぷ型の結果カード」だけ */
+  body { line-height: 1.6; }
+  .wrap { max-width: var(--width-app); margin: 0 auto; padding-block: 20px 96px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { text-align: center; margin: 8px 0 20px; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 10px 0 6px; font-weight: 700; text-wrap: balance; }
+  .lead { color: var(--ink-muted); font-size: 14px; margin: 0; }
+
+  .sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: var(--space-14) 14px; margin-top: 12px; }
+  .sec h2 { font-size: 15px; margin: 0 0 var(--space-10); font-weight: 700; }
+  label, .lbl { display: block; font-size: 12px; color: var(--ink-muted); margin: var(--space-8) 0 3px; }
+  input, select { font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius-md); background: var(--paper); color: var(--ink); min-height: 44px; }
+  input { width: 100%; min-width: 0; }
+  input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+  .unit { display: flex; align-items: center; gap: var(--space-4); }
+  .unit span { font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+
+  .route { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-8); align-items: end; }
+  .route select { width: 100%; }
+  .swap { font: inherit; font-size: 18px; width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--line);
+    background: var(--paper); color: var(--ink); cursor: pointer; }
+  .dist { font-size: 12px; color: var(--ink-muted); margin: var(--space-8) 0 0; }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+  .seg button { font: inherit; font-size: 14px; min-height: 44px; border: 0; border-right: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+
+  .money { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-10); }
+  .money .full { grid-column: 1 / -1; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font: inherit; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--line);
+    background: var(--paper); color: var(--ink-muted); cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: var(--surface); }
+  .chip[aria-pressed="true"]::before { content: "✓ "; }
+  .modes { margin-top: var(--space-10); display: grid; gap: var(--space-10); }
+  .mode { border-top: 1px dashed var(--line); padding-top: var(--space-10); }
+  .mode-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-8); }
+  .mode-h b { font-size: 15px; }
+  .mode-h small { font-size: 12px; color: var(--ink-muted); text-align: right; }
+  .mode .pair { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-10); }
+  .mode .note { font-size: 12px; color: var(--ink-muted); margin: var(--space-4) 0 0; }
+
+  /* ---- 主役：きっぷ型の結果カード ---- */
+  .ticket { position: relative; margin-top: 20px; background: var(--surface); border-radius: var(--radius-lg);
+    border: 1.5px solid var(--ink); overflow: hidden; }
+  .t-band { background: var(--ink); color: var(--paper); font-size: 12px; padding: 6px 14px; display: flex; justify-content: space-between; }
+  .t-main { padding: var(--space-14) 16px 12px; }
+  .t-route { font-size: 14px; color: var(--ink-muted); margin: 0; }
+  .t-pick { margin: 6px 0 0; font-size: 13px; }
+  .t-pick strong { display: block; font-size: 30px; line-height: 1.25; color: var(--accent-text); letter-spacing: .02em; }
+  .t-total { font-family: var(--font-mono); font-size: 34px; font-weight: 500; font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+  .t-total small { font-family: var(--font-sans); font-size: 14px; margin-left: 2px; }
+  .t-why { font-size: 13px; margin: var(--space-8) 0 0; }
+  .perf { position: relative; height: 0; border-top: 2px dashed var(--line); margin: 0 14px; }
+  .perf::before, .perf::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--paper); border: 1.5px solid var(--ink); }
+  .perf::before { left: -26px; } .perf::after { right: -26px; }
+  .t-rows { padding: 10px 16px 14px; }
+  .t-row { display: grid; grid-template-columns: 5.2em 1fr auto; gap: var(--space-8); align-items: center; padding: 7px 0; font-size: 14px; }
+  .t-row + .t-row { border-top: 1px solid var(--line); }
+  .t-row .nm { font-weight: 700; }
+  .t-row .yen { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16px; text-align: right; }
+  .t-row .sub { font-size: 12px; color: var(--ink-muted); }
+  .t-row.best .nm { color: var(--accent-text); }
+  .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .pips i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ink-muted); }
+  .pips i.on { background: var(--ink); border-color: var(--ink); }
+  .t-row .est { display: block; font-family: var(--font-sans); font-size: 11px; color: var(--ink-muted); }
+  .t-note { font-size: 12px; color: var(--ink-muted); margin: var(--space-8) 0 0; }
+  .t-empty { padding: 18px 16px; font-size: 14px; color: var(--ink-muted); }
+  .warn { font-size: 12px; color: var(--warn); margin: var(--space-4) 0 0; }
+
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); margin-top: 12px; }
+  .btn { font: inherit; font-size: 15px; font-weight: 700; min-height: 48px; border-radius: var(--radius-md); cursor: pointer;
+    border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); text-decoration: none; display: grid; place-items: center; }
+  .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .legend { font-size: 12px; color: var(--ink-muted); margin: var(--space-8) 2px 0; }
+
+  /* 予約リンクの枠（PR）。リンクが空なら表示しない */
+  .book { position: relative; margin-top: 22px; border: 1px solid var(--line); border-radius: var(--radius-xl); padding: var(--space-14) 14px; }
+  .book .pr { position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 700; color: var(--ink-muted);
+    border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 1px 7px; }
+  .book p { margin: 0 0 var(--space-8); font-size: 14px; font-weight: 700; }
+  .book .links { display: grid; gap: var(--space-8); }
+  .book .links a { display: block; padding: 10px 12px; border-radius: var(--radius-md); background: var(--paper); border: 1px solid var(--line);
+    color: var(--link); font-size: 14px; text-decoration: none; }
+  .book .n { font-size: 11px; color: var(--ink-muted); margin: var(--space-8) 0 0; font-weight: 400; }
+
+  /* 片手操作用：結果が画面外のとき下に出る小さな帯 */
+  .peek { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px max(12px, env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));
+    background: var(--panel); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+    transform: translateY(110%); transition: transform .25s ease; z-index: 5; }
+  .peek.show { transform: none; }
+  .peek button { font: inherit; width: 100%; max-width: var(--width-app); margin: 0 auto; display: flex; justify-content: space-between; align-items: center;
+    min-height: 44px; padding: 0 14px; border-radius: var(--radius-md); border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); cursor: pointer; font-size: 14px; }
+  .peek b { color: var(--accent-text); }
+
+  footer { text-align: center; font-size: 12px; color: var(--ink-muted); margin-top: 24px; }
+  footer a { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .peek { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="lab-tag" href="../tools.html">会社員のAI実験室の道具箱</a>
+    <h1>遠征、行く？迷う<br>総額シミュレーター</h1>
+    <p class="lead">新幹線か、夜行バスか。都市と日程を選ぶだけで、<br>宿まで入れた総額・時間・体のきつさをざっくり比べます。</p>
+  </header>
+
+  <section class="sec">
+    <h2>どこからどこへ</h2>
+    <div class="route">
+      <div><label for="from">出発地</label><select id="from"></select></div>
+      <button class="swap" id="swap" type="button" aria-label="出発地と会場を入れ替える">⇄</button>
+      <div><label for="to">会場の都市</label><select id="to"></select></div>
+    </div>
+    <p class="dist" id="dist"></p>
+    <span class="lbl">日程</span>
+    <div class="seg" id="nights" role="group" aria-label="日程">
+      <button type="button" data-v="0">日帰り</button><button type="button" data-v="1">1泊</button><button type="button" data-v="2">2泊</button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>交通費以外にかかるお金</h2>
+    <div class="money">
+      <div><label for="ticket">チケット代</label><div class="unit"><input id="ticket" type="number" inputmode="numeric" min="0"><span>円</span></div></div>
+      <div><label for="goods">グッズ予算</label><div class="unit"><input id="goods" type="number" inputmode="numeric" min="0"><span>円</span></div></div>
+      <div class="full" id="hotelBox"><label for="hotel">宿代（1泊あたり）</label><div class="unit"><input id="hotel" type="number" inputmode="numeric" min="0"><span>円</span></div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>比べる交通手段</h2>
+    <div class="chips" id="chips"></div>
+    <div class="modes" id="modes"></div>
+  </section>
+
+  <section class="sec">
+    <h2>今回、何を優先する？</h2>
+    <div class="seg" id="prio" role="group" aria-label="優先すること">
+      <button type="button" data-v="cheap">安さ</button><button type="button" data-v="bal">バランス</button><button type="button" data-v="easy">ラクさ</button>
+    </div>
+  </section>
+
+  <div class="ticket" id="ticketCard" aria-live="polite"></div>
+  <p class="legend">●の数＝体のきつさ（5段階の目安）。時間は片道です。</p>
+  <div class="acts">
+    <button class="btn primary" id="save" type="button">画像を保存・共有</button>
+    <a class="btn" id="post" target="_blank" rel="noopener">Xにポスト</a>
+  </div>
+
+  <aside class="book" id="book" hidden>
+    <span class="pr">PR</span>
+    <p>予約するなら</p>
+    <div class="links" id="bookLinks"></div>
+    <p class="n">アフィリエイトのリンクです。ここから予約されると、運営者に紹介料が入ります。</p>
+  </aside>
+
+  <footer>交通費の目安は通常期のざっくりした値です（新幹線は定価、車は高速代とガソリン代の推計、バス・飛行機は相場の幅の真ん中）。繁忙期や予約のタイミングで大きく変わるので、最終的な金額は予約サイトでご確認ください。入力した内容はこの端末のブラウザにだけ保存されます。<br><a href="../tools.html">← 道具箱にもどる</a></footer>
+</div>
+
+<div class="peek" id="peek"><button type="button" id="peekBtn"><span id="peekTxt"></span><span>結果へ ↓</span></button></div>
+
+<script>
+/* ===== 予約リンク（あとで Hide が入れる。空のものは表示しない） ===== */
+const BOOK_LINKS = [
+  { label: "会場近くの宿をさがす", url: "" },
+  { label: "高速バス・夜行バスをさがす", url: "" },
+];
+
+/* ===== 都市（緯度・経度。距離の目安だけに使う） ===== */
+const CITIES = [
+  ["札幌",43.06,141.35],["仙台",38.27,140.87],["新潟",37.92,139.04],["さいたま",35.86,139.65],["東京",35.68,139.77],
+  ["千葉・幕張",35.65,140.04],["横浜",35.47,139.62],["静岡",34.98,138.39],["名古屋",35.17,136.88],["金沢",36.58,136.65],
+  ["京都",34.99,135.76],["大阪",34.70,135.50],["神戸",34.69,135.20],["岡山",34.66,133.92],["広島",34.40,132.48],
+  ["高松",34.34,134.05],["福岡",33.59,130.42],["熊本",32.79,130.69],["鹿児島",31.58,130.54],["那覇",26.21,127.68]
+];
+const ISLAND = { "札幌": "hokkaido", "那覇": "okinawa" };
+
+/* ===== 交通手段 =====
+   strain：体のきつさの土台（1〜5）と、片道1時間ごとの上乗せ
+   guide：距離帯ごとの片道の目安（円）。[近, 中, 長, 遠]。null は目安なし */
+const MODES = [
+  { id:"shin",  name:"新幹線",   base:1.0, perH:.25, guide:[[3000,6000],[9000,12000],[13000,16000],[20000,28000]], note:"" },
+  { id:"night", name:"夜行バス", base:3.0, perH:.15, guide:[null,[3000,6000],[4000,9000],[8000,15000]], note:"帰りを夜行にする想定で、宿を1泊ぶん減らして計算します。" },
+  { id:"air",   name:"飛行機",   base:1.5, perH:.3,  guide:[null,null,[5000,20000],[6000,25000]], note:"時間は空港までの移動・待ち時間込みの仮の値です。空港までの交通費は目安に入っていません。" },
+  { id:"car",   name:"車",       base:1.5, perH:.45, guide:[[2000,5000],[6000,10000],[12000,18000],[22000,35000]], note:"目安は車1台ぶん（高速代＋ガソリン代）。割り勘するなら、1人ぶんの金額を入れてください。" },
+  { id:"bus",   name:"昼の高速バス", base:2.0, perH:.3, guide:[[1500,3500],[2500,5500],[4000,8000],null], note:"" },
+];
+/* 新幹線の定価（通常期・普通車指定席・片道。のぞみ／はやぶさ）。2026年12月時点。
+   東海道新幹線は2027年7月1日購入分から値上げ予定なので、そのころ見直す */
+const SHIN_FARE = {
+  "東京|名古屋":11300, "東京|京都":14170, "東京|大阪":14720, "東京|神戸":15490, "東京|岡山":17770,
+  "東京|広島":19760, "東京|福岡":23390, "東京|仙台":11630, "東京|金沢":14600, "大阪|岡山":6460, "大阪|広島":10950
+};
+/* 東京駅とほぼ同じ運賃で考えてよい周辺の都市 */
+const SAME_AS = { "さいたま":"東京", "千葉・幕張":"東京", "横浜":"東京" };
+function shinFare(km){
+  const k = c => SAME_AS[c] || c;
+  const a = k(S.from), b = k(S.to);
+  const f = SHIN_FARE[a+"|"+b] || SHIN_FARE[b+"|"+a];
+  if (f) return { v: f, src: "定価" };
+  // 表にない区間は、表の区間から求めたざっくりの式で
+  const rail = km * 1.06;
+  return { v: Math.round((rail < 550 ? 2800 + 21.5*rail : 14700 + 14.2*(rail-550)) / 100) * 100, src: "距離から推計" };
+}
+/* 高速代：NEXCO普通区間のETC料金 24.6円/km を基本に、長距離の割引（100〜200kmは25%引、200km超は30%引）と
+   ターミナルチャージ150円、消費税を足したざっくり計算。ガソリン代は燃費15km/L・1L 165円で仮置き */
+function carFare(km){
+  const road = km;
+  const toll = (Math.min(road,100)*24.6 + Math.max(0,Math.min(road,200)-100)*24.6*.75 + Math.max(0,road-200)*24.6*.7 + 150) * 1.1;
+  const gas = road / 15 * 165;
+  return { v: Math.round((toll + gas) / 100) * 100, src: "高速代＋ガソリン代の推計" };
+}
+/* 片道料金の目安（入力が空のときに使う）。値段が動く交通手段は目安の幅の真ん中 */
+function estFare(m){
+  if (S.from === S.to) return null;
+  if (crossesSea() && m.id !== "air") return null;
+  const km = routeKm();
+  if (m.id === "shin") return band(km) === 0 && km < 120 ? null : shinFare(km);
+  if (m.id === "car") return carFare(km);
+  const g = m.guide[band(km)];
+  return g ? { v: Math.round((g[0]+g[1]) / 2 / 500) * 500, src: "相場の幅の真ん中" } : null;
+}
+const PRIO = { cheap:{c:.7,t:.15,s:.15}, bal:{c:.45,t:.25,s:.3}, easy:{c:.2,t:.3,s:.5} };
+
+/* ===== 状態（初回は「東京→大阪・1泊」の例。料金は空欄＝目安で計算） ===== */
+const DEFAULT = {
+  from:"東京", to:"大阪", nights:1, ticket:12000, goods:8000, hotel:9000, prio:"bal",
+  on:{ shin:true, night:true, air:true, car:true, bus:false },
+  fare:{ shin:"", night:"", air:"", car:"", bus:"" },
+  time:{}, timeEdited:{}
+};
+let S;
+try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem("ensei-v2") || "{}")); }
+catch(e) { S = structuredClone(DEFAULT); }
+const save = () => { try { localStorage.setItem("ensei-v2", JSON.stringify(S)); } catch(e) {} };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yen = v => Math.round(v).toLocaleString("ja-JP");
+const city = n => CITIES.find(c => c[0] === n);
+
+function routeKm(){
+  const a = city(S.from), b = city(S.to);
+  if(!a || !b) return 0;
+  const R = 6371, r = Math.PI/180;
+  const dLat = (b[1]-a[1])*r, dLon = (b[2]-a[2])*r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h)) * 1.3;   // 直線距離を道のりにざっくり換算
+}
+const band = km => km < 200 ? 0 : km < 450 ? 1 : km < 800 ? 2 : 3;
+function crossesSea(){
+  const a = ISLAND[S.from] || "main", b = ISLAND[S.to] || "main";
+  return a !== b;
+}
+/* 片道の所要時間の仮の値（時間） */
+function guessHours(id, km){
+  const t = { shin: km/230 + .5, night: Math.max(6, km/75), air: 2.3 + km/700, car: km/75 + (km > 300 ? .7 : .2), bus: km/70 + .3 }[id];
+  return Math.round(t*2)/2;
+}
+function guideText(m){
+  if(S.from === S.to) return "";
+  if(crossesSea() && m.id !== "air") return "この区間は現実的ではありません";
+  const e = estFare(m);
+  if (m.id === "shin" || m.id === "car") return e ? `目安 ${yen(e.v)}円（${e.src}）` : "この距離では目安なし";
+  const g = m.guide[band(routeKm())];
+  return g ? `相場 ${yen(g[0])}〜${yen(g[1])}円` : "この距離では目安なし";
+}
+
+/* ===== 入力欄を組み立てる ===== */
+function buildStatic(){
+  for (const id of ["from","to"]) $(id).innerHTML = CITIES.map(c => `<option>${c[0]}</option>`).join("");
+  $("chips").innerHTML = MODES.map(m => `<button type="button" class="chip" data-m="${m.id}">${m.name}</button>`).join("");
+}
+function buildModes(){
+  const km = routeKm();
+  $("modes").innerHTML = MODES.filter(m => S.on[m.id]).map(m => {
+    const t = S.timeEdited[m.id] ? S.time[m.id] : guessHours(m.id, km);
+    return `<div class="mode" data-m="${m.id}">
+      <div class="mode-h"><b>${m.name}</b><small>${esc(guideText(m))}</small></div>
+      <div class="pair">
+        <div><label for="f-${m.id}">片道の料金</label><div class="unit"><input id="f-${m.id}" data-k="fare" type="number" inputmode="numeric" min="0" value="${S.fare[m.id] ?? ""}" placeholder="${(e => e ? "目安 " + yen(e.v) : "入力")(estFare(m))}"><span>円</span></div></div>
+        <div><label for="t-${m.id}">片道の時間</label><div class="unit"><input id="t-${m.id}" data-k="time" type="number" inputmode="decimal" min="0" step="0.5" value="${t}"><span>時間</span></div></div>
+      </div>${m.note ? `<p class="note">${m.note}</p>` : ""}</div>`;
+  }).join("") || `<p class="note" style="margin:0">比べたい交通手段を選んでください。</p>`;
+  $("modes").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
+    const id = inp.closest(".mode").dataset.m;
+    if(inp.dataset.k === "fare") S.fare[id] = inp.value;
+    else { S.time[id] = inp.value; S.timeEdited[id] = true; }
+    calc();
+  }));
+}
+function syncStatic(){
+  $("from").value = S.from; $("to").value = S.to;
+  ["ticket","goods","hotel"].forEach(k => $(k).value = S[k]);
+  document.querySelectorAll("#nights button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === S.nights));
+  document.querySelectorAll("#prio button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.prio));
+  document.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", !!S.on[b.dataset.m]));
+  $("hotelBox").hidden = S.nights === 0;
+  const km = routeKm();
+  $("dist").textContent = S.from === S.to ? "出発地と会場が同じです。" : `道のりはおよそ ${Math.round(km/10)*10}km（直線距離からの目安）`;
+}
+
+/* ===== 計算 ===== */
+let lastPlans = [], lastBest = null;
+function strainOf(m, h){ return Math.min(5, Math.max(1, m.base + m.perH*h)); }
+function plans(){
+  const base = (+S.ticket||0) + (+S.goods||0);
+  return MODES.filter(m => S.on[m.id]).map(m => {
+    const typed = +S.fare[m.id] > 0, est = typed ? null : estFare(m);
+    const fare = typed ? +S.fare[m.id] : (est ? est.v : 0), h = +(S.timeEdited[m.id] ? S.time[m.id] : guessHours(m.id, routeKm()));
+    if(!(fare > 0) || !(h > 0)) return null;
+    const nights = m.id === "night" ? Math.max(0, S.nights - 1) : S.nights;
+    // 日帰りで夜行を選んだ場合も、宿は0泊として扱う
+    const hotel = nights * (+S.hotel||0);
+    return { m, fare, h, nights, hotel, total: base + fare*2 + hotel, strain: strainOf(m, h), est: !typed };
+  }).filter(Boolean);
+}
+function pick(list){
+  if(!list.length) return null;
+  const w = PRIO[S.prio];
+  const rng = k => { const v = list.map(p => p[k]); const lo = Math.min(...v), hi = Math.max(...v); return x => hi > lo ? (x-lo)/(hi-lo) : 0; };
+  const nc = rng("total"), nt = rng("h");
+  list.forEach(p => p.score = w.c*nc(p.total) + w.t*nt(p.h) + w.s*(p.strain-1)/4);
+  return list.slice().sort((a,b) => a.score - b.score)[0];
+}
+function why(best, list){
+  const others = list.filter(p => p !== best);
+  if(!others.length) return "比べる相手がいないので、この1つで計算しています。";
+  const cheapest = list.reduce((a,b) => a.total <= b.total ? a : b);
+  if(best === cheapest){
+    const next = others.reduce((a,b) => a.total <= b.total ? a : b);
+    const d = next.total - best.total;
+    const dS = Math.round(best.strain) - Math.round(next.strain);
+    return `${next.m.name}より ${yen(d)}円 安い。` + (dS > 0 ? `代わりに体のきつさは ${dS} 段ぶん上がります。` : `時間・体のきつさも見合っています。`);
+  }
+  const d = best.total - cheapest.total;
+  const dh = Math.round((cheapest.h - best.h)*10)/10;
+  const dS = Math.round(cheapest.strain) - Math.round(best.strain);
+  const gains = [dh > 0 ? `片道 ${dh}時間 早く` : "", dS > 0 ? `体のきつさが ${dS} 段 軽い` : ""].filter(Boolean).join("、");
+  return `${cheapest.m.name}より ${yen(d)}円 高いけれど、${gains || "総合的にバランスがいい"}。`;
+}
+const pipsHTML = s => { const n = Math.round(s); return `<span class="pips" aria-label="体のきつさ ${n}/5">${[1,2,3,4,5].map(i => `<i class="${i<=n?"on":""}"></i>`).join("")}</span>`; };
+const nightsLabel = n => n === 0 ? "日帰り" : `${n}泊`;
+
+function calc(){
+  save();
+  syncStatic();
+  const list = plans(), best = pick(list);
+  lastPlans = list; lastBest = best;
+  const card = $("ticketCard");
+  const head = `<div class="t-band"><span>遠征きっぷ</span><span>${esc(S.from)} → ${esc(S.to)}　${nightsLabel(S.nights)}</span></div>`;
+  if(S.from === S.to || !best){
+    card.innerHTML = head + `<div class="t-empty">${S.from === S.to ? "出発地と会場の都市を変えてください。" : "この区間で目安を出せる交通手段がありません。片道の料金を入れると結果が出ます。"}</div>`;
+    $("save").disabled = true; updatePeek(); updatePost(); return;
+  }
+  const dayWarn = S.nights === 0 && best.m.id !== "night" && best.h > 3
+    ? `<p class="warn">日帰りで片道${best.h}時間。終演後に帰りの便が残っているか、先に確かめてください。</p>` : "";
+  const rows = list.slice().sort((a,b) => a.total - b.total).map(p => `
+    <div class="t-row${p === best ? " best" : ""}">
+      <span class="nm">${p.m.name}</span>
+      <span class="sub">${p.h}時間 ${pipsHTML(p.strain)}${p.nights !== S.nights ? `<br>宿${p.nights}泊で計算` : ""}</span>
+      <span class="yen">${yen(p.total)}円${p.est ? '<span class="est">目安</span>' : ""}</span>
+    </div>`).join("");
+  card.innerHTML = head + `
+    <div class="t-main">
+      <p class="t-pick">行くならこのプラン<strong>${best.m.name}</strong></p>
+      <p class="t-total">${yen(best.total)}<small>円（総額）</small></p>
+      <p class="t-why">${esc(why(best, list))}</p>${dayWarn}${list.some(p => p.est) ? `<p class="t-note">「目安」は交通費を相場から仮に入れた金額です。調べた金額があれば上で書き換えると、より正確になります。</p>` : ""}
+    </div>
+    <div class="perf" aria-hidden="true"></div>
+    <div class="t-rows">${rows}</div>`;
+  $("save").disabled = false;
+  updatePeek(); updatePost();
+}
+
+/* ===== 共有 ===== */
+const PAGE_URL = "https://ai-kaishain-lab.github.io/ensei/";
+function shareText(){
+  if(!lastBest) return "遠征、行く？迷う 総額シミュレーター";
+  return `遠征シミュ：${S.from}→${S.to}（${nightsLabel(S.nights)}）なら「${lastBest.m.name}」で総額${yen(lastBest.total)}円。行くか迷う…`;
+}
+function updatePost(){
+  $("post").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText()) + "&url=" + encodeURIComponent(PAGE_URL);
+}
+
+/* 結果カードを 1200×675（X で切れない 16:9）の画像に描く */
+async function drawCard(){
+  try { await document.fonts.load('700 40px "Zen Kaku Gothic New"'); await document.fonts.load('500 40px "IBM Plex Mono"'); } catch(e) {}
+  const W = 1200, H = 675, cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  // 画像はいつもライト配色で（どの端末で見ても同じに）
+  const C = { paper:"#f6f3ee", surface:"#ffffff", ink:"#1f2a36", muted:"#5b6570", line:"rgba(31,42,54,.16)", accent:"#b3501c" };
+  const SANS = '"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif', MONO = '"IBM Plex Mono",ui-monospace,monospace';
+  g.fillStyle = C.paper; g.fillRect(0,0,W,H);
+  // きっぷ本体
+  const x = 40, y = 40, w = W-80, h = H-80, r = 18;
+  g.fillStyle = C.surface; g.strokeStyle = C.ink; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(x,y,w,h,r); g.fill(); g.stroke();
+  // 帯
+  g.save(); g.beginPath(); g.roundRect(x,y,w,h,r); g.clip();
+  g.fillStyle = C.ink; g.fillRect(x,y,w,56); g.restore();
+  g.fillStyle = C.paper; g.textBaseline = "middle";
+  g.font = `700 24px ${SANS}`; g.textAlign = "left"; g.fillText("遠征きっぷ", x+28, y+29);
+  g.textAlign = "right"; g.fillText(`${S.from} → ${S.to}　${nightsLabel(S.nights)}`, x+w-28, y+29);
+  // 左：おすすめ
+  const L = x+36, splitX = x + 600;
+  g.textAlign = "left"; g.textBaseline = "alphabetic";
+  g.fillStyle = C.muted; g.font = `400 26px ${SANS}`; g.fillText("行くならこのプラン", L, y+120);
+  g.fillStyle = C.accent; g.font = `700 76px ${SANS}`; g.fillText(lastBest.m.name, L, y+210);
+  g.fillStyle = C.ink; g.font = `500 72px ${MONO}`; const tot = yen(lastBest.total);
+  g.fillText(tot, L, y+310); const tw = g.measureText(tot).width;
+  g.font = `400 28px ${SANS}`; g.fillText("円（総額）", L+tw+8, y+310);
+  g.fillStyle = C.muted; g.font = `400 24px ${SANS}`;
+  wrapText(g, why(lastBest, lastPlans), L, y+372, splitX - L - 40, 36, 4);
+  // 切り取り線（縦）
+  g.strokeStyle = C.line; g.lineWidth = 3; g.setLineDash([10,9]);
+  g.beginPath(); g.moveTo(splitX, y+80); g.lineTo(splitX, y+h-24); g.stroke(); g.setLineDash([]);
+  for (const cy of [y-1, y+h+1]) { g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 3;
+    g.beginPath(); g.arc(splitX, cy, 18, cy < H/2 ? 0 : Math.PI, cy < H/2 ? Math.PI : 2*Math.PI); g.fill(); g.stroke(); }
+  // 右：比較
+  const R0 = splitX + 36, R1 = x + w - 32;
+  const rows = lastPlans.slice().sort((a,b) => a.total - b.total).slice(0,5);
+  const rowH = Math.min(84, (h - 140) / Math.max(rows.length,1));
+  let ry = y + 104;
+  g.fillStyle = C.muted; g.font = `400 22px ${SANS}`; g.fillText("総額・片道の時間・体のきつさ", R0, ry); ry += 24;
+  rows.forEach((p, i) => {
+    const cy = ry + rowH*i + rowH/2;
+    if(i) { g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.moveTo(R0, ry+rowH*i); g.lineTo(R1, ry+rowH*i); g.stroke(); }
+    g.fillStyle = p === lastBest ? C.accent : C.ink; g.font = `700 28px ${SANS}`; g.textAlign = "left"; g.fillText(p.m.name, R0, cy-6);
+    g.fillStyle = C.muted; g.font = `400 20px ${SANS}`; g.fillText(`${p.h}時間`, R0, cy+24);
+    const n = Math.round(p.strain);
+    for(let k=0;k<5;k++){ g.beginPath(); g.arc(R0+110+k*20, cy+17, 6.5, 0, Math.PI*2);
+      if(k<n){ g.fillStyle = C.ink; g.fill(); } else { g.strokeStyle = C.muted; g.lineWidth = 1.5; g.stroke(); } }
+    g.fillStyle = C.ink; g.font = `500 32px ${MONO}`; g.textAlign = "right"; g.fillText(yen(p.total) + "円", R1, cy+(p.est ? 0 : 10));
+    if (p.est) { g.fillStyle = C.muted; g.font = `400 18px ${SANS}`; g.fillText("交通費は目安", R1, cy+28); }
+  });
+  g.textAlign = "right"; g.fillStyle = C.muted; g.font = `400 18px ${SANS}`;
+  g.fillText("遠征、行く？迷う 総額シミュレーター｜会社員のAI実験室", W-48, H-14);
+  return cv;
+}
+function wrapText(g, text, x, y, maxW, lh, maxLines){
+  let line = "", lines = 0;
+  for (const ch of text) {
+    if (g.measureText(line + ch).width > maxW && line) { g.fillText(line, x, y); y += lh; line = ch; if(++lines >= maxLines) return; }
+    else line += ch;
+  }
+  if(line) g.fillText(line, x, y);
+}
+$("save").addEventListener("click", async () => {
+  if(!lastBest) return;
+  const cv = await drawCard();
+  const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+  const file = new File([blob], "ensei-kippu.png", { type: "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text: shareText() + " " + PAGE_URL });
+      return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "ensei-kippu.png";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+
+/* ===== 予約リンク ===== */
+(function(){
+  const demo = new URLSearchParams(location.search).get("pr") === "demo";
+  const links = BOOK_LINKS.filter(l => l.url || demo);
+  if(!links.length) return;
+  $("bookLinks").innerHTML = links.map(l => `<a href="${esc(l.url || "#")}" target="_blank" rel="nofollow sponsored noopener">${esc(l.label)}${l.url ? "" : "（リンクは後で入ります）"}</a>`).join("");
+  $("book").hidden = false;
+})();
+
+/* ===== 片手用の帯 ===== */
+let cardVisible = true;
+function updatePeek(){
+  $("peekTxt").innerHTML = lastBest ? `おすすめ <b>${lastBest.m.name}</b>　${yen(lastBest.total)}円` : "料金を入れると結果が出ます";
+  $("peek").classList.toggle("show", !cardVisible);
+}
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(es => { cardVisible = es[0].isIntersecting; updatePeek(); }, { rootMargin: "0px 0px -40px 0px" }).observe($("ticketCard"));
+}
+$("peekBtn").addEventListener("click", () => $("ticketCard").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
+
+/* ===== イベント ===== */
+function routeChanged(){ S.timeEdited = {}; S.time = {}; buildModes(); calc(); }
+$("from").addEventListener("change", e => { S.from = e.target.value; routeChanged(); });
+$("to").addEventListener("change", e => { S.to = e.target.value; routeChanged(); });
+$("swap").addEventListener("click", () => { [S.from, S.to] = [S.to, S.from]; routeChanged(); });
+["ticket","goods","hotel"].forEach(k => $(k).addEventListener("input", e => { S[k] = e.target.value; calc(); }));
+$("nights").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.nights = +b.dataset.v; calc(); });
+$("prio").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.prio = b.dataset.v; calc(); });
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; S.on[b.dataset.m] = !S.on[b.dataset.m]; buildModes(); calc(); });
+
+buildStatic(); syncStatic(); buildModes(); calc();
+</script>
+</body>
+</html>
