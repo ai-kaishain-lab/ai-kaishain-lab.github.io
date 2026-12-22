@@ -78,7 +78,7 @@ td.r{text-align:right;font-variant-numeric:tabular-nums}
   <div class="sub">― 体 感 ―</div>
   <div class="how">
     両手の親指を左右の手に見立てて画面に置き（片手の親指と人差し指でも可）、刀が来たら<b>指を寄せて</b>挟み取れ。<br>
-    早すぎても、遅すぎても斬られる。<br>
+    早すぎても、遅すぎても一本取られる（刃は目の前で寸止め）。<br>
     太刀は一本ごとに速くなり、途中から<b>フェイント</b>も混じる。<br>
     最後の一太刀は、人間の反応速度より速い。<br>
     見るべきは、刀の速さだけではない。
@@ -93,7 +93,7 @@ td.r{text-align:right;font-variant-numeric:tabular-nums}
 
 <div id="end" class="layer dim hidden"></div>
 
-<script src="shirahadori/scene.js"></script>
+<script src="shirahadori/bushi.js"></script>
 <script>
 (()=>{
 const cv=document.getElementById('c');const TIP=['左右の親指を、手の位置に置く','刀が来たら、つまむ'];
@@ -120,49 +120,45 @@ function setBest(v){try{localStorage.setItem('shira_best',v)}catch(e){}}
 function showBest(){const b=getBest();$('bestT').textContent=b?`これまでの最高：${b} / 5 本`:'';}
 showBest();
 
-/* ---------- sound (synthesized) ---------- */
-let AC=null,soundOn=true;
+/* ---------- sound ---------- */
+/* 効果音は計算で作ったもの（shirahadori/*.mp3）。ここでは鳴らす時刻と大きさだけを決める */
+let AC=null,soundOn=true,OUT=null,AMB=null,ambSrc=0;const RAW={},BUF={},SFX=['amb','raise','step','swing','catch','stop'];
+SFX.forEach(k=>{fetch('shirahadori/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{RAW[k]=b;decode();}).catch(()=>{});});
+function decode(){if(!AC)return;for(const k of SFX)if(RAW[k]&&!BUF[k]){const raw=RAW[k];RAW[k]=null;BUF[k]={};
+  AC.decodeAudioData(raw,b=>{const d=b.getChannelData(0);let pk=0,at=0,s=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk){pk=v;at=i;}}while(s<d.length&&Math.abs(d[s])<pk*0.02)s++;
+    BUF[k]={b,head:Math.max(0,s/b.sampleRate-0.002),peak:at/b.sampleRate};if(k==='amb'&&ambSrc===1){ambSrc=0;ambOn();}},()=>{});}}
 function initAudio(){try{
-  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();}
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();OUT=AC.createGain();OUT.gain.value=soundOn?1:0;const cp=AC.createDynamicsCompressor();cp.threshold.value=-9;cp.ratio.value=5;cp.attack.value=0.002;cp.release.value=0.12;OUT.connect(cp).connect(AC.destination);}
   if(AC.state!=='running'&&AC.state!=='closed')AC.resume();
-  const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);
+  const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);decode();
 }catch(e){}}
-function noise(dur){const n=Math.max(1,Math.floor(AC.sampleRate*dur)),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
-function env(g,t,peak,att,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec);}
-function noiseHit(out,t,dur,type,freq,q,peak,freqEnd){
-  const src=AC.createBufferSource();src.buffer=noise(dur+0.05);
-  const f=AC.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(freq,t);if(freqEnd)f.frequency.exponentialRampToValueAtTime(freqEnd,t+dur);f.Q.value=q||0.7;
-  const g=AC.createGain();env(g,t,peak,0.006,dur);src.connect(f).connect(g).connect(out);src.start(t);src.stop(t+dur+0.05);
+function mute(){if(OUT)OUT.gain.setTargetAtTime(soundOn?1:0,AC.currentTime,0.03);}
+/* at：鳴らしたい時刻（performance.now の時計）。peak を真にすると、音のいちばん強い所をその時刻に合わせる */
+function play(k,at,gain,rate,peak){const f=BUF[k];if(!AC||!f||!f.b)return null;try{
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=f.b;s.playbackRate.value=rate||1;g.gain.value=gain;s.connect(g).connect(OUT);
+  const lag=(AC.outputLatency||AC.baseLatency||0);let w=(at-performance.now())/1000-lag,off=f.head;if(peak)w-=(f.peak-f.head)/(rate||1);
+  if(w<0){if(peak)off+=-w*(rate||1);w=0;}s.start(AC.currentTime+w,off);return {s,g};}catch(e){return null;}}
+function cut(h,sec){if(h)try{h.g.gain.setTargetAtTime(0,AC.currentTime,sec);h.s.stop(AC.currentTime+sec*6);}catch(e){}}
+/* 夜の野原：つなぎ目を重ねて回し続ける。踏み込まれた瞬間、虫の声が止む */
+function ambOn(){if(!AC||ambSrc>1)return;const f=BUF.amb;if(!f||!f.b){ambSrc=1;return;}try{AMB=AC.createGain();AMB.gain.value=0;AMB.connect(OUT);const s=AC.createBufferSource();s.buffer=f.b;s.loop=true;s.loopStart=0.2;s.loopEnd=16.2;s.connect(AMB);s.start(0,0.2);ambSrc=2;duck(1);}catch(e){}}
+function duck(v){if(AMB)AMB.gain.setTargetAtTime(v?0.42:0.035,AC.currentTime,v?0.9:0.035);}
+let cue={},whoosh=null;
+function cues(now){ // 振りかぶり・踏み込み・太刀風を、動きに合わせて鳴らす
+  const A=45;R.feints.forEach((f,i)=>{if(!cue['f'+i]&&now>=f-A&&now<f+300){cue['f'+i]=1;play('raise',f+20,0.55,0.94+Math.random()*0.12);}});
+  if(!cue.step&&now>=R.stepStart-A){cue.step=1;play('step',R.stepStart+STEP_ANIM*0.62,0.95,0.97+Math.random()*0.06);setTimeout(()=>duck(0),STEP_ANIM*0.62+A);}
+  const rt=clamp(360/R.cfg.swing,0.72,2);if(!cue.sw&&now>=R.impact-360/rt-A-30&&now>=R.stepStart+STEP_ANIM){cue.sw=1;whoosh=play('swing',R.impact,0.9,rt,true);}
 }
-function sfxOk(){ // 「シャキーン」
-  if(!AC||!soundOn)return;try{
-  const t=AC.currentTime+0.01,out=AC.createGain();out.gain.value=0.55;out.connect(AC.destination);
-  noiseHit(out,t,0.11,'highpass',3500,0.7,0.5);
-  [[1760,0.30,1.3],[2793,0.20,1.1],[3951,0.16,0.9],[5588,0.10,0.7],[7459,0.05,0.5]].forEach(([f,a,d])=>{
-    const o=AC.createOscillator();o.type='sine';const st=t+0.035;
-    o.frequency.setValueAtTime(f*1.012,st);o.frequency.exponentialRampToValueAtTime(f,st+0.25);
-    const g=AC.createGain();env(g,st,a,0.008,d);o.connect(g).connect(out);o.start(st);o.stop(st+d+0.05);
-  });}catch(e){}
-}
-function sfxCut(){ // 「ドュクシ」
-  if(!AC||!soundOn)return;try{
-  const t=AC.currentTime+0.01,out=AC.createGain();out.gain.value=0.8;out.connect(AC.destination);
-  noiseHit(out,t,0.14,'bandpass',2600,1.2,0.45,500);            // ヒュッ（斬撃の風切り）
-  const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t+0.02);o.frequency.exponentialRampToValueAtTime(42,t+0.3);
-  const g=AC.createGain();env(g,t+0.02,0.9,0.005,0.32);o.connect(g).connect(out);o.start(t+0.02);o.stop(t+0.4);   // ドュ
-  noiseHit(out,t+0.09,0.07,'bandpass',1100,1.5,0.7);            // ク
-  noiseHit(out,t+0.15,0.16,'highpass',4200,0.7,0.28);           // シ
-  }catch(e){}
-}
-$('snd').addEventListener('click',()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'音 ON':'音 OFF';initAudio();});
-function startGame(){initAudio();idx=0;results=[];$('title').classList.add('hidden');$('end').classList.add('hidden');startRound();}
+function sfxOk(){const at=Math.max(performance.now(),R.impact);play('catch',at,1);setTimeout(()=>cut(whoosh,0.012),Math.max(0,at-performance.now()));setTimeout(()=>duck(1),900);}
+function sfxStop(){cut(whoosh,0.010);play('stop',performance.now(),0.95);setTimeout(()=>duck(1),1900);}
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;mute();$('snd').textContent=soundOn?'音 ON':'音 OFF';initAudio();});
+function startGame(){initAudio();ambOn();idx=0;results=[];$('title').classList.add('hidden');$('end').classList.add('hidden');startRound();}
 function startRound(){
   const cfg=ROUNDS[idx];const t0=performance.now();
   let t=t0+rand(1200,2100);const feints=[];
   for(let i=0;i<cfg.feints;i++){feints.push(t);t+=FEINT_DUR+rand(500,950);}
   const stepStart=t,swingStart=t+STEP_LEAD,impact=swingStart+cfg.swing;
   R={cfg,t0,feints,stepStart,swingStart,impact,tap:{L:null,R:null},resolved:false,outcome:null,closeT:null};
-  state='round';flash=null;rebase();
+  state='round';flash=null;rebase();cue={};duck(1);
   $('hudN').textContent=`${idx+1} / ${ROUNDS.length}`;$('hudName').textContent=cfg.name;
   $('hud').classList.remove('hidden');$('res').classList.add('hidden');
 }
@@ -208,7 +204,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space'){e.preventDefault();pinch(stamp(e));}});
 
 const MSG={
- ok:['見切った！','ok'],late:['斬られた','ng'],early:['早すぎた','ng'],
+ ok:['見切った！','ok'],late:['一本取られた','ng'],early:['早すぎた','ng'],
  fooled:['フェイントに釣られた','ng'],sync:['両手がそろわない','ng']
 };
 function showResult(outcome,reaction){
@@ -271,7 +267,7 @@ $('startBtn').addEventListener('click',startGame);
 document.addEventListener('visibilitychange',()=>{if(state!=='round')return;if(document.hidden){if(R&&!R.resolved)R=null;}else if(!R)startRound();});
 
 /* ---------- drawing ---------- */
-/* 映像は shirahadori/scene.js（侍・刀・手・すすき野の立体）。ここでは今の状態を渡すだけ */
+/* 映像は shirahadori/bushi.js（侍・刀・手・すすき野の立体）。ここでは今の状態を渡すだけ */
 const HAND_Y=0.78,HAND_OFF=0.055,FILM=/[?&]film/.test(location.search);
 var gfx;
 const cl={L:0,R:0};let lastNow=0,rs=1,ft=0,fn=0,prevFt=0,locked=false;
@@ -282,29 +278,32 @@ function tune(ms){if(locked||FILM||!Shira.ready()||document.hidden||ms>200)retur
   if(a>20.5&&rs>0.5){prevFt=a;rs*=0.78;resize();}else if(a<=20.5)locked=true;}
 function frame(now){
   const ms=now-lastNow;lastNow=now;const dt=clamp(ms/1000,0,0.05);
-  let step=0,raise=0,p=0,tr=0,ok=0,red=0,fl=0,split=0,dim=0,shake=0,glint=-1,zoom=0,hold=false;
+  let step=0,raise=0,p=0,tr=0,ok=0,miss=0,stun=0,fl=0,dim=0,shake=0,glint=-1,zoom=0,hold=false;
   if(R&&state!=='title'){
     if(now>=R.stepStart){const k=clamp((now-R.stepStart)/STEP_ANIM,0,1);step=1-Math.pow(1-k,2.2);const a=(now-R.stepStart-STEP_ANIM*0.7)/1000;if(a>0)shake=0.9*Math.exp(-a*11);}
     for(const f of R.feints){if(now>=f&&now<=f+FEINT_DUR)raise=Math.sin(Math.PI*(now-f)/FEINT_DUR);}
+    cues(now);
     if(now>=R.swingStart)p=(now-R.swingStart)/R.cfg.swing;
-    if(R.resolved&&R.outcome==='ok'){p=Math.min(p,1);if(now>=R.impact)p=1;}
-    p=Math.min(p,1.7);
+    p=Math.min(p,R.resolved&&R.outcome==='ok'?1:1.0001);
     // auto resolve
     if(state==='round'&&!R.resolved){
       const one=R.tap.L!==null?R.tap.L:R.tap.R;
       if(now>R.impact+GRACE)resolve('late',null);
       else if(one!=null&&(R.tap.L===null||R.tap.R===null)&&now-one>SYNC+60)resolve('sync',one);
     }
-    if(R.resolved&&R.outcome!=='ok'&&!flash&&now>=R.impact){flash={t:now,c:'194,59,44'};sfxCut();if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}}
+    if(R.resolved&&R.outcome!=='ok'&&!flash&&now>=R.impact){flash={t:now,c:'194,59,44'};sfxStop();if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}}
     if(R.resolved&&R.outcome==='ok'&&p>=1){const a=(now-Math.max(R.impact,R.closeT))/1000;hold=true;tr=0.25+1.3*Math.exp(-a*2.6);ok=1;glint=1.05-a*1.9;zoom=0.10*(1-Math.exp(-a*7));shake=Math.max(shake,0.8*Math.exp(-a*9));}
-    if(flash&&flash.c!=='255,255,255'){const a=(now-flash.t)/1000;red=clamp(a/0.05,0,1)*(0.35+0.65*Math.exp(-a*2.2));split=clamp(a/0.07,0,1)*Math.exp(-a*3.2);shake=Math.max(shake,2.2*Math.exp(-a*7));}
+    // 外したら寸止め：刃は目の前でぴたりと止まる
+    if(flash&&flash.c!=='255,255,255'){const a=(now-flash.t)/1000,k=clamp(a/0.11,0,1);stun=clamp(a/0.09,0,1)*(0.55+0.45*Math.exp(-a*0.9));tr=0.9*Math.exp(-a*7)+0.05;shake=Math.max(shake,1.5*Math.exp(-a*13));glint=0.98-a*0.45;}
   }
-  if(flash&&flash.c==='255,255,255'){const k=(now-flash.t)/260;if(k<1)fl=0.9*(1-k)*(1-k);}
-  const e=p<=1?p*p:1+(p-1)*2.2;
+  if(flash&&flash.c==='255,255,255'){const k=(now-Math.max(flash.t,R?R.impact:0))/260;if(k>=0&&k<1)fl=0.26*0.9*(1-k)*(1-k);}
+  const e=Math.min(1,p*p);
   for(const s of ['L','R']){const g=R&&state!=='title'&&R.tap[s]!==null?1:0;cl[s]+=(g-cl[s])*(1-Math.exp(-dt*(g?52:10)));}
+  // 手が閉じていなければ刃は目の前へ、つかまえれば手の中へ
+  if(R&&state!=='title'&&p>0){const c=R.tap.L!==null&&R.tap.R!==null&&(!R.resolved||R.outcome==='ok')?cl.L:0,q=clamp((e-0.42)/0.58,0,1);miss=(1-c)*q*q*(3-2*q);}
   if(state==='result')dim=0.56;else if(state==='end')dim=0.75;else if(state==='title')dim=0.38;
   dimNow+=(dim-dimNow)*(1-Math.exp(-dt*8));
-  if(gfx&&Shira.render({t:now/1000,step,raise,e,tr,ok,hold,red,flash:fl,split,shake,glint,zoom,dim:dimNow,handY:HAND_Y,offY:HAND_OFF,hit:hold?1:0,slide,close:cl,eAt:p>0?a=>{const q=(now-a-R.swingStart)/R.cfg.swing;return q<=0?0:q<=1?q*q:1+(Math.min(q,1.7)-1)*2.2;}:null}))tune(ms);
+  if(gfx&&Shira.render({t:now/1000,step,raise,e,tr,ok,hold,miss,stun,flash:fl,shake,glint,zoom,dim:dimNow,handY:HAND_Y,offY:HAND_OFF,hit:hold?1:0,slide,close:cl,eAt:p>0?a=>{const q=(now-a-R.swingStart)/R.cfg.swing;return q<=0?0:q<=1?q*q:1+(Math.min(q,1.7)-1)*2.2;}:null}))tune(ms);
   const tip=$('tip');const show=state==='round'&&idx===0&&R&&R.tap.L===null;tip.style.opacity=show?1:0;if(show)tip.textContent=d0?TIP[1]:TIP[0];
   if(!FILM)requestAnimationFrame(frame);
 }
