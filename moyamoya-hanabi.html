@@ -69,6 +69,7 @@
   <h1>モヤモヤ花火</h1>
   <p style="font-size:18px;font-weight:700;opacity:.9;margin-bottom:10px">吐き出して、スッキリ。</p>
   <p>こすって、連打して。何本の指でもOK。<br>ゲージが満タンになったら、ひと息つきましょう。</p>
+  <a class="btn" href="moyamoya-unlimited.html" style="margin-top:22px;text-decoration:none;font-weight:700;color:#ffd37a;border-color:rgba(255,211,122,.5)">∞ 無限モード</a>
 </div>
 
 <div id="combo"></div>
@@ -473,7 +474,7 @@
 
   function act(){
     lastAct = performance.now();
-    if (!started){ started = true; hint.style.opacity = 0; }
+    if (!started){ started = true; hint.style.opacity = 0; hint.querySelector('a').style.pointerEvents = 'none'; }
     restBtn.classList.remove('show');
   }
 
