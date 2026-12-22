@@ -88,6 +88,7 @@
   <p class="lead">吐き出して、その先へ。</p>
   <button class="btn" id="resume" style="display:none;margin-top:20px"></button>
   <p class="note" id="note">強い光と点滅があります</p>
+  <p class="note"><a id="toTools" href="tools.html" style="color:inherit;pointer-events:auto;display:inline-block;padding:8px 12px">← 道具箱にもどる</a></p>
 </div>
 
 <div id="combo"></div>
@@ -855,7 +856,7 @@
   const comboEl = $('combo'), sizeEl = $('size'), restBtn = $('restBtn'); let comboOff = 0;
   // 花火玉の大きさの呼び名。四尺玉より先は実在しない
   const SIZES = [[.35, '3号玉'], [.7, '5号玉'], [1, '尺玉'], [1.6, '二尺玉'], [2.3, '三尺玉'], [3.1, '四尺玉'], [4.1, '十尺玉'], [5.3, '百尺玉'], [6.8, '規格外'], [1e9, '計測不能']];
-  const act = () => { lastAct = T; if (!started){ started = true; $('hint').style.opacity = 0; } $('resume').style.display = 'none'; restBtn.classList.remove('show'); };
+  const act = () => { lastAct = T; if (!started){ started = true; $('hint').style.opacity = 0; $('toTools').style.display = 'none'; } $('resume').style.display = 'none'; restBtn.classList.remove('show'); };
 
   function tapBurst(x, y, c, p){
     const s = 1 + Math.min(stage, 5) * .16, n = N((46 + Math.min(c, 30) * 3) * s * (bang ? .25 : 1)), pw = (170 + Math.min(c, 30) * 7) * s;

@@ -60,12 +60,15 @@ canvas{display:block}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901c}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn.sub{background:transparent;color:#fff;box-shadow:none;font-size:.9em;margin-top:.5em;text-decoration:underline}
+.btn.share{background:#fff;box-shadow:0 5px 0 #b9c1bc;margin-top:.7em;font-size:1em}
+#shareNote{font-size:.78em;font-weight:700;margin-top:.8em;line-height:1.6}
 #tsuru{background:rgba(10,12,14,.88);color:#fff}
 #tsuru .exe{width:52%;max-width:240px;margin-bottom:.4em}
 #tsuru .who{font-size:.85em;color:#bbb;margin-bottom:.5em;font-weight:700}
 #tsuru .say{font-size:1.55em;font-weight:900;line-height:1.4;min-height:2.8em}
 #tsuru .pen{margin-top:1em;font-size:.95em;color:var(--tape);font-weight:800;line-height:1.7;min-height:3.4em}
 #result{background:var(--carpet);color:#fff;justify-content:flex-start;padding-top:8%;overflow:auto}
+#sndBtn.res{top:10px} /* 結果画面では表の数字に重ならないよう上へ */
 #result .head{font-size:.9em;font-weight:700;color:#dfe8e2}
 #result .big{font-size:1em;font-weight:800;margin:.3em 0}
 #result .big b{font-size:2.6em;color:var(--tape);font-variant-numeric:tabular-nums}
@@ -117,6 +120,8 @@ canvas{display:block}
     <div class="stats" id="rStats"></div>
     <div class="col" id="rCol"></div>
     <button class="btn" id="againBtn">もう一度</button>
+    <button class="btn share" id="shareBtn">結果をシェアする</button>
+    <p id="shareNote" hidden></p>
     <a class="btn sub" href="../tools.html">道具箱へ戻る</a>
   </div>
 </div></div>
@@ -465,7 +470,48 @@ function finish(){
   $('rStats').innerHTML=`受けた ${st.catches}回 ／ よけた ${st.dodges}回 ／ 押し付け成功 ${st.pushes}回<br>`+
     `身代わり ${st.migawari}回 ／ 鶴の一声 ${st.tsuru}回（うち名指し ${st.named}回）`;
   renderCollection();
-  $('result').classList.add('show');$('result').scrollTop=0;
+  $('result').classList.add('show');$('result').scrollTop=0;$('sndBtn').classList.add('res');
+  shareInfo={r,d,sp,place};shareBlob=null;$('shareNote').hidden=true;
+  const info=shareInfo; // iPhoneはタップ後に画像を作ると共有を断られることがあるので、先に作っておく
+  setTimeout(()=>{if(shareInfo===info)makeCard(info).then(b=>{if(shareInfo===info)shareBlob=b;}).catch(()=>{});},700);
+}
+// 結果のシェア（画像つき）
+const SHARE_URL='https://ai-kaishain-lab.github.io/sekinin-dodge/';
+let shareInfo=null,shareBlob=null;
+function loadCardImg(src){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=src;});}
+function cardWrap(g,t,w){const out=[];let l='';for(const c of t){if(l&&g.measureText(l+c).width>w&&!'、。」）'.includes(c)){out.push(l);l='';}l+=c;}if(l)out.push(l);return out;}
+async function makeCard(o){
+  const pose=o.place>=6||o.sp?'down':'normal';
+  const im=await loadCardImg(`img/char_you_${pose}.webp`);
+  const c=document.createElement('canvas');c.width=1200;c.height=630;const g=c.getContext('2d');
+  g.fillStyle='#5f6e66';g.fillRect(0,0,1200,630);
+  g.strokeStyle='#f2c230';g.lineWidth=12;g.strokeRect(28,28,1144,574);
+  const h=380,w=im.width*h/im.height;g.drawImage(im,250-w/2,150,w,h);
+  g.textBaseline='alphabetic';g.fillStyle='#fff';g.font='900 34px '+FONT;g.fillText('責任ドッジボール',70,100);
+  const X=470,MW=660;let y=150;
+  if(o.sp){g.fillStyle='#e2452b';g.beginPath();g.roundRect(X,y-34,180,48,24);g.fill();g.fillStyle='#fff';g.font='900 26px '+FONT;g.fillText('特別な結末',X+25,y);}
+  y+=95;g.fillStyle='#f2c230';let fs=74;do{g.font=`900 ${fs}px `+FONT;if(g.measureText(o.r).width<=MW)break;fs-=4;}while(fs>40);g.fillText(o.r,X,y);
+  y+=66;g.fillStyle='#fff';g.font='700 32px '+FONT;cardWrap(g,o.d,MW).slice(0,4).forEach(l=>{g.fillText(l,X,y);y+=48;});
+  g.fillStyle='#dfe8e2';g.font='800 30px '+FONT;g.fillText(`負担の少なさ ${o.place}位／7人`,X,520);
+  g.font='600 24px '+FONT;g.fillText('ai-kaishain-lab.github.io/sekinin-dodge',X,566);
+  return new Promise(res=>c.toBlob(res,'image/png'));
+}
+async function share(){
+  if(!shareInfo)return;
+  const text=`責任ドッジボールの結果は「${shareInfo.r}」でした。\n負担の少なさ ${shareInfo.place}位／7人`;
+  const note=t=>{$('shareNote').textContent=t;$('shareNote').hidden=false;};
+  if(matchMedia('(pointer:coarse)').matches&&navigator.share){
+    try{
+      const file=shareBlob&&new File([shareBlob],'sekinin-dodge-result.png',{type:'image/png'});
+      if(file&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text:text+'\n'+SHARE_URL});
+      else await navigator.share({text,url:SHARE_URL});
+      return;
+    }catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  let copied=false;
+  if(shareBlob&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){try{await navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob})]);copied=true;}catch(e){}}
+  const w=window.open('https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SHARE_URL),'_blank');if(w)w.opener=null;
+  note(copied?'結果の画像をコピーしました。投稿画面で貼り付けると添付できます。':'投稿画面を開きました。');
 }
 
 // ---- update ----
@@ -642,10 +688,10 @@ function frame(ts){
 }
 function start(){
   initAudio();playBgm('game');
-  reset();$('title').classList.remove('show');$('result').classList.remove('show');
+  reset();$('title').classList.remove('show');$('result').classList.remove('show');$('sndBtn').classList.remove('res');
   phase='wait';setTimeout(nextRound,600);
 }
-$('startBtn').onclick=start;$('againBtn').onclick=start;
+$('startBtn').onclick=start;$('againBtn').onclick=start;$('shareBtn').onclick=share;
 // タイトル画面に触れたらタイトル曲（ブラウザは操作前に音を出せないため）
 $('title').addEventListener('pointerdown',e=>{if(e.target.id==='startBtn')return;initAudio();if(!bgm)playBgm('title');});
 $('sndBtn').onclick=e=>{e.stopPropagation();initAudio();setSound(!soundOn);if(soundOn&&!bgm&&phase==='title')playBgm('title');};
