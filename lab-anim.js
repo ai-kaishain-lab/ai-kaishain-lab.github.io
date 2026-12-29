@@ -7,12 +7,12 @@
     entries.forEach(function(e){ if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
   function watch(root){
-    (root || document).querySelectorAll('.lab-mosaic, .lab-sec__head, .lab-grid > .lab-card, .lab-panel').forEach(function(el){
+    (root || document).querySelectorAll('.lab-mosaic, .lab-sec__head, .lab-grid > .lab-card, .lab-wall > .lab-card, .lab-moods > a, .lab-panel').forEach(function(el){
       if (el.dataset.animWatched) return; el.dataset.animWatched = '1';
       if (!el.classList.contains('lab-mosaic')) el.classList.add('lab-reveal');
       io.observe(el);
     });
-    document.querySelectorAll('.lab-grid').forEach(function(g){
+    document.querySelectorAll('.lab-grid, .lab-wall').forEach(function(g){
       var cols = getComputedStyle(g).gridTemplateColumns.split(' ').length || 1;
       [].forEach.call(g.children, function(c, i){ c.style.setProperty('--d', ((i % cols) * 0.08) + 's'); });
     });

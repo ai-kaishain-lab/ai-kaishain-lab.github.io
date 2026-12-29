@@ -238,3 +238,112 @@ a.lab-tag:hover { opacity: .88; }
 @media (max-width: 720px) {
   .lab-grid .lab-card__go { font-size: 14px; padding: 8px 10px; }
 }
+
+/* =========================================================
+   2026-12 作品ポスター（トップ・道具箱）
+   body に .lab-poster を付けたページだけに効く。ほかのページの見た目は変わらない
+   ========================================================= */
+.lab-poster { --paper: #ffffff; --ink: #151517; --ink-muted: #5c5c62; --line: rgba(21,21,23,.2); --red: #dc3527; --font-poster: "Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif; overflow-x: hidden; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lab-poster { --paper: #111113; --ink: #f5f3ef; --ink-muted: #a9a8a5; --line: rgba(245,243,239,.24); --red: #b9281c; }
+}
+:root[data-theme="dark"] .lab-poster { --paper: #111113; --ink: #f5f3ef; --ink-muted: #a9a8a5; --line: rgba(245,243,239,.24); --red: #b9281c; }
+.lab-in { max-width: 1156px; margin-inline: auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+.lab-poster h1, .lab-poster h2, .lab-poster h3 { font-family: var(--font-poster); font-weight: 400; margin: 0; }
+.lab-poster p { margin: 0; }
+.lab-poster img { display: block; width: 100%; object-fit: cover; }
+
+/* ---------- 上部のナビ ---------- */
+.lab-pnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 6px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.lab-pnav a { color: inherit; text-decoration: none; padding-block: 10px; }
+.lab-pnav div { display: flex; gap: 18px; flex: none; }
+.lab-pnav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
+/* ---------- トップの顔：赤い面とえらいボタン ---------- */
+.lab-red { background: var(--red); color: #fff; }
+.lab-front { display: grid; gap: 10px; padding-block: 12px 34px; }
+.lab-front h1 { font-size: clamp(31px, 4.7vw, 58px); line-height: 1.24; }
+.lab-toy { text-align: center; }
+#msg { min-height: 96px; display: flex; align-items: center; justify-content: center; font-family: var(--font-poster); font-size: clamp(20px, 2.4vw, 27px); line-height: 1.45; text-wrap: balance; transition: transform .12s ease-out; }
+#msg.t2 { transform: rotate(-2deg); }
+#msg.t3 { transform: rotate(4deg); opacity: .8; }
+#press { display: block; width: 196px; height: 196px; margin: 0 auto 28px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #dc3527; font: 400 46px/1 var(--font-poster); cursor: pointer; box-shadow: 0 12px 0 #7d140b; transition: transform .06s, box-shadow .06s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#press.down { transform: translateY(9px); box-shadow: 0 3px 0 #7d140b; }
+#press:disabled { filter: grayscale(1); opacity: .65; cursor: default; }
+#foot { font-size: 14px; min-height: 1.7em; }
+#foot a { color: inherit; font-weight: 700; }
+
+/* ---------- 最新の実験 ---------- */
+.lab-latest { display: block; background: #05060d; color: #fff; text-decoration: none; }
+.lab-latest .lab-in { display: grid; padding-bottom: 32px; }
+.lab-latest img { aspect-ratio: 1.15; height: auto; width: calc(100% + 36px); max-width: none; margin-inline: -18px; }
+.lab-latest__no { display: inline-block; background: #fff; color: #05060d; font-weight: 700; font-size: 14px; padding: 3px 12px; border-radius: 99px; position: relative; margin-top: -16px !important; }
+.lab-latest__no span { font-weight: 400; margin-left: 10px; }
+.lab-latest h2 { font-size: clamp(32px, 4.3vw, 54px); line-height: 1.2; margin-block: 10px 4px; }
+.lab-latest__copy { color: #d5d4dc; }
+.lab-latest__warn { color: #d5d4dc; font-size: 14px; }
+.lab-latest__go { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 26px; margin-top: 16px; border-radius: 99px; background: #fff; color: #151517; font-family: var(--font-poster); font-size: 18px; }
+
+/* ---------- 気分の入口 ---------- */
+.lab-poster .lab-sec { margin: 0 auto; padding-block: 42px 10px; }
+.lab-poster .lab-sec > h2 { font-size: clamp(27px, 4.4vw, 46px); line-height: 1.25; margin-bottom: 16px; }
+.lab-moods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lab-moods a { display: block; border-radius: 18px; overflow: hidden; background: var(--c); color: #fff; text-decoration: none; }
+.lab-moods span { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 2; background: rgba(255,255,255,.12); }
+.lab-moods img { aspect-ratio: 1; height: auto; }
+.lab-moods h3 { font-size: clamp(17px, 2.3vw, 25px); line-height: 1.3; padding: 12px 14px 2px; }
+.lab-moods p { padding: 0 14px 14px; font-size: 14px; min-height: 38px; }
+.lab-more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.lab-more a, .lab-more button { display: inline-flex; align-items: center; min-height: 52px; padding: 0 22px; border-radius: 99px; font: 700 16px/1 var(--font-sans); text-decoration: none; cursor: pointer; border: 2px solid var(--ink); background: none; color: var(--ink); }
+.lab-poster .lab-more a { background: var(--ink); color: var(--paper); }
+
+/* ---------- 道具箱の頭 ---------- */
+.lab-phead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-top: 6px; }
+.lab-phead h1 { font-size: clamp(32px, 4.4vw, 46px); line-height: 1.25; }
+.lab-phead p { font-size: 14px; color: var(--ink-muted); }
+.lab-ask { font-weight: 700; margin-top: 10px !important; }
+.lab-poster .lab-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 6px -18px 0; padding: 4px 18px; }
+.lab-poster .lab-chips::-webkit-scrollbar { display: none; }
+.lab-poster .lab-chip { flex: none; min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; background: none; color: var(--ink); white-space: nowrap; }
+.lab-poster .lab-chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.lab-sort { display: flex; gap: 8px; margin: 8px 0 16px; }
+.lab-sort select, .lab-sort button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 400 14px/1.2 var(--font-sans); padding: 0 10px; cursor: pointer; white-space: nowrap; }
+.lab-sort select { font-size: 16px; }
+.lab-sort button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* ---------- 作品ポスターの壁：1枚まるごと押せる ---------- */
+.lab-wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
+.lab-wall .lab-card { display: flex; flex-direction: column; border: 0; background: var(--c, #1f2a36); color: #fff; cursor: pointer; }
+.lab-wall .lab-card:hover { transform: none; }
+.lab-wall .lab-card:active { filter: brightness(.86); }
+.lab-wall .lab-card__art { position: relative; flex: 1; aspect-ratio: 1; min-height: 0; }
+.lab-wall .lab-card__art img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; border: 0; background: none; }
+.lab-wall .lab-card__body { padding: 9px 12px 13px; }
+.lab-wall .lab-card__meta { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.86); }
+.lab-wall .lab-card__title { font-family: var(--font-poster); font-weight: 400; font-size: 17px; line-height: 1.35; margin: 1px 0 0; word-break: keep-all; overflow-wrap: anywhere; }
+.lab-wall .lab-card__copy, .lab-wall .lab-card__desc { font-size: 14px; line-height: 1.55; color: #fff; margin-top: 4px; display: none; }
+.lab-wall .is-big .lab-card__copy { display: block; }
+.lab-wall.is-detail .lab-card__desc { display: block; }
+.lab-wall.is-detail .lab-card__copy { display: none; }
+.lab-wall .lab-card__warn { font-size: 13px; line-height: 1.5; margin-top: 4px; color: #ffe08a; }
+.lab-wall .lab-card__go { display: inline-block; margin-top: 7px; color: #fff; font-size: 14px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lab-wall .lab-card__note { display: inline-block; margin: 0 0 0 14px; padding-block: 8px; color: #fff; font-size: 14px; }
+.lab-wall .lab-card__go:focus-visible { outline: none; }
+.lab-wall .lab-card__go:focus-visible::after { outline: 3px solid #fff; outline-offset: -5px; border-radius: 14px; }
+.lab-card__new { position: absolute; left: 10px; top: 10px; background: var(--red); color: #fff; font: 400 14px/1 var(--font-poster); padding: 6px 10px; border-radius: 99px; pointer-events: none; }
+.lab-wall .is-big { grid-column: span 2; }
+.lab-wall .is-big .lab-card__art { aspect-ratio: 1.6; }
+.lab-wall .is-big .lab-card__title { font-size: clamp(23px, 3vw, 34px); }
+
+@media (min-width: 760px) {
+  .lab-front { grid-template-columns: 1.25fr 1fr; align-items: center; gap: 40px; padding-block: 26px 54px; }
+  .lab-latest .lab-in { grid-template-columns: 1fr 1fr; align-items: center; gap: 36px; padding-bottom: 0; }
+  .lab-latest img { width: 100%; margin: 0; aspect-ratio: 1.2; }
+  .lab-latest__no { margin-top: 0 !important; }
+  .lab-moods { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .lab-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .lab-wall .is-big { grid-row: span 2; }
+  .lab-wall .is-big .lab-card__art { aspect-ratio: auto; }
+  .lab-wall--one .is-big { grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) { #msg, #press { transition: none; } }
