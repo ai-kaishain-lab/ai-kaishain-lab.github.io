@@ -262,7 +262,7 @@ a.lab-tag:hover { opacity: .88; }
 /* ---------- トップの顔：赤い面とえらいボタン ---------- */
 .lab-red { background: var(--red); color: #fff; }
 .lab-front { display: grid; gap: 10px; padding-block: 12px 34px; }
-.lab-front h1 { font-size: clamp(26px, max(4.7vw, min(31px, 7.9vw)), 58px); line-height: 1.24; }
+.lab-front h1 { font-size: clamp(26px, max(4.2vw, min(31px, 7.9vw)), 52px); line-height: 1.24; }
 .lab-toy { text-align: center; }
 #msg { min-height: 96px; display: flex; align-items: center; justify-content: center; font-family: var(--font-poster); font-size: clamp(20px, 2.4vw, 27px); line-height: 1.45; text-wrap: balance; transition: transform .12s ease-out; }
 #msg.t2 { transform: rotate(-2deg); }
