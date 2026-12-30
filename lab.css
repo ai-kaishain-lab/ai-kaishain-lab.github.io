@@ -243,7 +243,7 @@ a.lab-tag:hover { opacity: .88; }
    2026-12 作品ポスター（トップ・道具箱）
    body に .lab-poster を付けたページだけに効く。ほかのページの見た目は変わらない
    ========================================================= */
-.lab-poster { --paper: #ffffff; --ink: #151517; --ink-muted: #5c5c62; --line: rgba(21,21,23,.2); --red: #dc3527; --font-poster: "Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif; overflow-x: hidden; }
+.lab-poster { --paper: #ffffff; --ink: #151517; --ink-muted: #5c5c62; --line: rgba(21,21,23,.2); --red: #dc3527; --font-poster: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; overflow-x: hidden; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .lab-poster { --paper: #111113; --ink: #f5f3ef; --ink-muted: #a9a8a5; --line: rgba(245,243,239,.24); --red: #b9281c; }
 }
@@ -259,10 +259,7 @@ a.lab-tag:hover { opacity: .88; }
 .lab-pnav div { display: flex; gap: 18px; flex: none; }
 .lab-pnav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 
-/* ---------- トップの顔：赤い面とえらいボタン ---------- */
-.lab-red { background: var(--red); color: #fff; }
-.lab-front { display: grid; gap: 10px; padding-block: 12px 34px; }
-.lab-front h1 { font-size: clamp(26px, max(4.2vw, min(31px, 7.9vw)), 52px); line-height: 1.24; }
+/* ---------- トップの顔：えらいボタン（夜の店の見た目は末尾） ---------- */
 .lab-toy { text-align: center; }
 #msg { min-height: 96px; display: flex; align-items: center; justify-content: center; font-family: var(--font-poster); font-size: clamp(20px, 2.4vw, 27px); line-height: 1.45; text-wrap: balance; transition: transform .12s ease-out; }
 #msg.t2 { transform: rotate(-2deg); }
@@ -336,7 +333,6 @@ a.lab-tag:hover { opacity: .88; }
 .lab-wall .is-big .lab-card__title { font-size: clamp(23px, 3vw, 34px); }
 
 @media (min-width: 760px) {
-  .lab-front { grid-template-columns: 1.25fr 1fr; align-items: center; gap: 40px; padding-block: 26px 54px; }
   .lab-latest .lab-in { grid-template-columns: 1fr 1fr; align-items: center; gap: 36px; padding-bottom: 0; }
   .lab-latest img { width: 100%; margin: 0; aspect-ratio: 1.2; }
   .lab-latest__no { margin-top: 0 !important; }
@@ -347,3 +343,60 @@ a.lab-tag:hover { opacity: .88; }
   .lab-wall--one .is-big { grid-row: auto; }
 }
 @media (prefers-reduced-motion: reduce) { #msg, #press { transition: none; } }
+
+/* ---------- 屋号「遊戯三昧」と、トップの夜の店（2026-12-30） ----------
+   動きは yg-motion.js。端末の「視差効果を減らす」がオンなら、どちらも止まる */
+.lab-poster h1, .lab-poster h2, .lab-poster h3, #msg, .lab-latest__go, .lab-wall .lab-card__title, .lab-card__new { font-weight: 900 !important; }
+.yz-logo { display: block; width: 100%; height: auto; }
+.lab-poster .yz-brand h1 { line-height: 0; }
+.lab-poster .yz-brand p { font: 900 clamp(17px, 1.85vw, 22px)/1.6 var(--font-poster); margin-top: 12px; }
+.yz-brand { width: 100%; max-width: 640px; }
+.yz-mark { display: flex; align-items: center; gap: 12px; }
+.yz-mark svg { display: block; height: 30px; width: auto; }
+.yz-mark span { display: none; font-size: 14px; }
+.yz-mark--top { gap: 8px; }
+.yz-mark--top span { display: inline; font-size: 15px; }
+.hang { margin-left: -.5em; }
+@media (max-width: 374px) { .lab-pnav { font-size: 13px; } .lab-pnav div { gap: 12px; } .yz-mark--top span { font-size: 13px; } }
+@media (min-width: 760px) { .yz-mark span { display: inline; } .yz-mark svg { height: 34px; } .lab-poster .yz-brand p { margin-top: 20px; } }
+
+.nt { position: relative; background: linear-gradient(#141E3E, #2B3E73); color: #F8EBCB; overflow: hidden; }
+.nt > * { position: relative; }
+.nt .nt-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-d { display: none; }
+.nt-front { display: grid; grid-template: "brand brand" auto "msg msg" auto "shop press" auto "foot foot" 48px / 1fr 1fr; justify-items: center; align-items: end; padding-top: 8px; }
+.nt .yz-brand { grid-area: brand; justify-self: start; max-width: 460px; }
+.nt .lab-toy { display: contents; }
+.nt #msg { grid-area: msg; min-height: 84px; }
+.nt-shop.nt-shop { grid-area: shop; width: min(100%, 176px); height: auto; margin-bottom: -2px; }
+.nt #foot { grid-area: foot; align-self: center; }
+.nt #press { grid-area: press; position: relative; width: 138px; height: 212px; margin: 0 0 8px; border-radius: 40px; background: none; box-shadow: none; transform-origin: 50% 0; transition: transform .35s cubic-bezier(.3,2.4,.5,1), filter .1s; }
+.nt #press svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 22px rgba(243,150,63,.6)); }
+.nt #press b { position: absolute; inset: 0 0 7px; display: grid; place-items: center; writing-mode: vertical-rl; font: 900 43px/1 var(--font-poster); letter-spacing: .02em; color: #FFF6DF; }
+.nt #press.down { transform: rotate(7deg); filter: brightness(1.22); }
+@media (min-width: 1000px) {
+  .nt-front { grid-template: "shop brand msg" 1fr "shop brand press" auto "foot foot foot" 52px / minmax(200px, 296px) 1fr minmax(230px, 300px); column-gap: 36px; padding-top: 4px; }
+  .st-d { display: inline; } .st-m { display: none; }
+  .nt .yz-brand { align-self: center; max-width: none; }
+  .nt-shop.nt-shop { width: 100%; }
+  .nt #foot { justify-self: end; }
+}
+
+.nt .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.nt-shop { position: relative; transform-origin: 50% 100%; animation: nt-beat 1.7s ease-in-out infinite; }
+.nt-shop img { display: block; width: 100%; height: auto; }
+.nt-pw { position: absolute; left: 44.6%; top: 7.8%; width: 10.8%; animation: spin 1.1s linear infinite; }
+.nt-shop.fast .nt-pw { animation-duration: .16s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes nt-beat { 0%, 100% { transform: scale(1.025, .975); } 45% { transform: scale(.985, 1.035) rotate(-.8deg); } 70% { transform: scale(.99, 1.025) rotate(.8deg); } }
+.lt { transform-box: fill-box; transform-origin: 50% 100%; }
+.yz-logo { overflow: visible; }
+.lt path { stroke: #1B2751; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+.nt .yz-brand p { -webkit-text-stroke: 5px #1D2A56; paint-order: stroke fill; }
+.nt #msg { position: relative; z-index: 3; -webkit-text-stroke: 7px #1D2A56; paint-order: stroke fill; }
+.nt #press { animation: nt-sway 2.4s ease-in-out infinite; }
+@keyframes nt-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.nt .st-d circle:nth-child(3n), .nt .st-m circle:nth-child(2n) { animation: tw 1.6s ease-in-out infinite alternate; } .nt .st-d circle:nth-child(5n) { animation-duration: 2.3s; }
+@keyframes tw { to { opacity: .1; } }
+@media (prefers-reduced-motion: reduce) { .nt *, .nt-shop, .nt #press { animation: none !important; } }
+@media (max-width: 374px) { .lab-sort select, .lab-sort button { padding: 0 7px; font-size: 13px; } .lab-sort select { font-size: 16px; } }
