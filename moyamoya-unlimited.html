@@ -38,8 +38,8 @@
   #size{position:fixed;left:0;top:0;z-index:3;pointer-events:none;font-weight:800;font-size:20px;white-space:nowrap;
     opacity:0;transition:opacity .15s;text-shadow:0 0 10px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9)}
   .bottom{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(env(safe-area-inset-bottom,0px) + 18px);z-index:3;pointer-events:none}
-  #restBtn{display:block;margin:0 auto 14px;opacity:0;transition:opacity .4s;pointer-events:none}
-  #restBtn.show{opacity:1;pointer-events:auto}
+  #restBtn{display:block;margin:0 auto 14px;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;pointer-events:none}
+  #restBtn.show{opacity:1;visibility:visible;pointer-events:auto}
   #read{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;text-shadow:0 0 10px rgba(0,0,0,.9)}
   #place{font-size:13px;opacity:.85;line-height:1.5}
   #read.uni{display:block;text-align:right}
@@ -908,11 +908,16 @@
     snd('whistle', .2, p.ax, 0, 1.6);
   }
   const pos = e => [e.clientX, e.clientY];
-  cv.addEventListener('pointerdown', e => {
-    if (calm) return; e.preventDefault(); initAudio(); act(); try { cv.setPointerCapture(e.pointerId); } catch(_){}
-    const [x, y] = pos(e);
-    ptr.set(e.pointerId, {x, y, sx: x, sy: y, down: T, lt: performance.now(), still: true, acc: 0, hc: 0, pair: pick(PAIRS), pull: false, merged: false, absorbed: false});
+  // 他のページに埋め込まれているとき、押した時点でキーの受け取り先をこの画面に移す（preventDefault で自動では移らないため）
+  const grab = () => { if (!document.hasFocus()) window.focus(); };
+  function press(id, x, y, key){
+    initAudio(); act();
+    ptr.set(id, {x, y, sx: x, sy: y, down: T, lt: performance.now(), still: true, acc: 0, hc: 0, pair: pick(PAIRS), pull: false, merged: false, absorbed: false, key});
     pendingAt = 0; if (charge <= 0) cPair = pick(PAIRS); charge = Math.min(1.6, charge + TAP_C); cx = x; cy = y; tap(x, y);
+  }
+  cv.addEventListener('pointerdown', e => {
+    grab(); if (calm) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch(_){}
+    press(e.pointerId, ...pos(e));
   }, {passive: false});
   cv.addEventListener('pointermove', e => {
     const p = ptr.get(e.pointerId); if (!p || calm) return;
@@ -943,10 +948,60 @@
         while (meteors.length > 14) meteors.shift(); note(8 + (rnd(5) | 0), .2, p.x); gain(2); } }
     if (charge > 0) pendingAt = T + .32;
   };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerup', grab); cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   document.addEventListener('touchend', () => initAudio(), {passive: true});
   for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
   $('soundBtn').addEventListener('click', () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊 音あり' : '🔇 音なし'; if (soundOn) initAudio(); });
+
+  // ======== キーボード（キーの並びが、そのまま空の位置になる） ========
+  const KEYS = {};   // code: [列, 段]
+  [['Backquote','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal','IntlYen','Backspace'],
+   ['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','BracketLeft','BracketRight','Enter'],
+   ['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Quote','Backslash'],
+   ['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash','IntlRo']]
+    .forEach((row, j) => row.forEach((c, i) => { KEYS[c] = [i + [0, 1.5, 1.8, 2.3][j], j]; }));
+  KEYS.IntlBackslash = [1.3, 3];
+  const PAD = {}; [['NumLock','NumpadDivide','NumpadMultiply','NumpadSubtract'], ['Numpad7','Numpad8','Numpad9','NumpadAdd'], ['Numpad4','Numpad5','Numpad6'], ['Numpad1','Numpad2','Numpad3','NumpadEnter'], ['Numpad0',,'NumpadDecimal']]
+    .forEach((row, j) => row.forEach((c, i) => { if (c !== 'NumLock') PAD[c] = [i, j]; }));
+  const ARROW = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}, arrows = new Set();
+  const near = (A, B) => A.key && B.key ? Math.hypot(A.key[0] - B.key[0], A.key[1] - B.key[1]) < 1.3 : Math.hypot(A.x - B.x, A.y - B.y) <= MERGE_DIST;
+  let run = 0, runT = -9, lastK = null, sweep = 0, sweepD = 0;
+  const flick = (x, y, a, s) => { const k = 1 + Math.min(stage, 4); for (let i = 0; i < k; i++){ const b = a + (i - (k - 1) / 2) * .22; meteors.push({x, y, vx: Math.cos(b) * s, vy: Math.sin(b) * s, t: 0, acc: 0, h: rnd()}); } while (meteors.length > 14) meteors.shift(); note(8 + (rnd(5) | 0), .2, x); };
+  function keyDown(e){
+    const c = e.code, k = KEYS[c], n = PAD[c], ar = ARROW[c];
+    if (!(k || n || ar || c === 'Space') || e.ctrlKey || e.metaKey || e.altKey || calm) return;
+    // Tab で選んだボタンは、いつもどおり Enter・Space で押せるようにする
+    const el = document.activeElement; if ((c === 'Space' || c === 'Enter' || c === 'NumpadEnter') && el && /^(A|BUTTON)$/.test(el.tagName)) return;
+    e.preventDefault(); if (e.repeat || ptr.has('k' + c)) return;
+    if (T - runT > 1.5) run = 0; runT = T;
+    // 矢印：その向きへ流れ星（2つ同時で斜め）
+    if (ar){ initAudio(); act(); arrows.add(c); let dx = 0, dy = 0; arrows.forEach(q => { dx += ARROW[q][0]; dy += ARROW[q][1]; }); if (!dx && !dy) [dx, dy] = ar;
+      flick(W * (.5 - dx * .3) + rnd(-40, 40), H * (.42 - dy * .26) + rnd(-40, 40), Math.atan2(dy, dx) + rnd(-.12, .12), rnd(1000, 1400)); gain(1); return; }
+    // たくさん打ってからの Enter：打った分をまとめて開く
+    if ((c === 'Enter' || c === 'NumpadEnter') && run >= 4){
+      initAudio(); act(); const q = Math.min(2.8, .4 + run * .045), x = W / 2 + rnd(-.06, .06) * W, y = H * .38, pr = cPair || pick(PAIRS); gain(run * .6); run = 0; charge = 0; pendingAt = 0; lastK = null;
+      if (bang){ tapBurst(x, y, 30, pr); return; }
+      if (q > 1.05) mega(x, y, q, pr); else burst(x, y, q, {p: pr}); return; }
+    run++;
+    let x, y;
+    if (c === 'Space'){ x = W / 2; y = H * .44; if (!bang) launch(rnd(.15, .85) * W, rnd(.12, .40) * H, rnd(.3, .5), {bg: 1, d: .7, dur: rnd(.4, .6)}); }
+    else if (k){ x = W * (.05 + .90 * k[0] / 14); y = H * (.18 + .175 * k[1]); }
+    else { x = W * (.2 + .2 * n[0]); y = H * (.16 + .14 * n[1]); }
+    x += rnd(-9, 9); y += rnd(-9, 9);
+    // 隣のキーへ滑らせると、光の尾がつながる。続けると流れ星になって飛んでいく
+    if (k && lastK && T - lastK.t < .11 && Math.hypot(k[0] - lastK.k[0], k[1] - lastK.k[1]) < 1.3){
+      trail(lastK.x, lastK.y, x, y, Math.max(.016, T - lastK.t)); snd('rub', .3, x, 0, 1.4); const d = Math.sign(k[0] - lastK.k[0]); sweep = d === sweepD ? sweep + 1 : 1; sweepD = d;
+      if (sweep >= 5){ sweep = 0; flick(x, y, Math.atan2(y - lastK.y, x - lastK.x), 1300); gain(2); }
+    } else sweep = 0;
+    lastK = k ? {k, x, y, t: T} : null;
+    press('k' + c, x, y, k);
+  }
+  const dropKeys = () => { arrows.clear(); for (const id of [...ptr.keys()]) if (typeof id === 'string') ptr.delete(id); };
+  addEventListener('keydown', e => { if (e.key === 'Meta') dropKeys(); else keyDown(e); });
+  addEventListener('keyup', e => { arrows.delete(e.code); if (ptr.has('k' + e.code)) end({pointerId: 'k' + e.code}); });
+  addEventListener('blur', dropKeys);   // 別の画面へ移ると「離した」が届かないため
+  // マウスで押したボタンに選択が残ると、次の Space で押されてしまうので外す
+  document.addEventListener('click', e => { if (e.detail && document.activeElement) document.activeElement.blur(); });
 
   // 溜めの光：上限なし。輪が1周するたびに外側へ増える
   function drawCharge(x, y, q, p, dt){
@@ -978,7 +1033,7 @@
       if (p.hc > maxQ){ maxQ = p.hc; mp = p; }
     }
     for (let a = 0; a < hs.length; a++) for (let b = a + 1; b < hs.length; b++){ const A = hs[a], B = hs[b];
-      if (A.absorbed || B.absorbed || A.hc < MERGE_MIN || B.hc < MERGE_MIN || Math.hypot(A.x - B.x, A.y - B.y) > MERGE_DIST) continue;
+      if (A.absorbed || B.absorbed || A.hc < MERGE_MIN || B.hc < MERGE_MIN || !near(A, B)) continue;
       A.hc += B.hc; A.merged = true; B.absorbed = true; B.pull = false; A.pull = false; A.still = true; A.sx = A.x; A.sy = A.y;
       tapBurst((A.x + B.x) / 2, (A.y + B.y) / 2, 30, A.pair); shock(A.x, A.y, .7); note(10, .25, A.x); note(13, .25, A.x); }
     shepard(maxQ, dt); if (maxQ) act();
@@ -1088,7 +1143,7 @@
   function tone(inh, ms){ if (!ac || !soundOn) return; const t = ac.currentTime, d = ms / 1000, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
     o.frequency.setValueAtTime(inh ? 196 : 293.66, t); o.frequency.linearRampToValueAtTime(inh ? 293.66 : 196, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.06, t + d * .3); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05); tones.push(o); }
   function startCalm(){
-    calm = true; ptr.clear(); charge = 0; pendingAt = 0; shepard(0, 0); sizeEl.style.opacity = 0; restBtn.classList.remove('show'); calmEl.classList.add('show');
+    calm = true; ptr.clear(); arrows.clear(); restBtn.blur(); charge = 0; pendingAt = 0; shepard(0, 0); sizeEl.style.opacity = 0; restBtn.classList.remove('show'); calmEl.classList.add('show');
     save();
     calmSub.textContent = '4秒吸って、6秒吐く。3回だけ。'; const S = 'translate(-50%,-50%) scale('; circle.style.transition = 'none'; circle.style.transform = S + '1)'; circle.classList.remove('out'); secEl.textContent = '';
     const at = (t, f) => timers.push(setTimeout(f, t)); let t = 300;
