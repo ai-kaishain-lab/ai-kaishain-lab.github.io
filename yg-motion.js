@@ -75,7 +75,7 @@
   w.ygNight = function (root) {
     if (CALM) return;
     var cv = root.querySelectorAll(".fx"), back = layer(cv[0]), front = layer(cv[1]);
-    var shop = root.querySelector(".nt-shop"), btn = root.querySelector("#press"), lt = root.querySelectorAll(".lt"), n = 0, puff = 0, next = 4.2, fall = 5, wide = function () { return back.w > 999; };
+    var shop = root.querySelector(".nt-shop"), btn = root.querySelector("#press"), lt = root.querySelectorAll(".lt"), n = 0, puff = 1.05, next = 4.2, fall = 5, wide = function () { return back.w > 999; };
     var side = 0;
     function rocket(delay, big) {
       side = (side + .381) % 1;            // 続けて上げても同じ場所に重ならないように散らす
