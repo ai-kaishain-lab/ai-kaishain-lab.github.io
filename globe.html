@@ -1,255 +1,521 @@
-<!doctype html>
+<!DOCTYPE html>
 <!-- © 2026 会社員のAI実験室 https://ai-kaishain-lab.github.io/ -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="author" content="会社員のAI実験室">
 <meta name="copyright" content="© 2026 会社員のAI実験室">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>回せる地球儀｜会社員のAI実験室</title>
-<meta name="description" content="平面だと歪む世界地図を、ドラッグで回せる地球儀に。拡大すると国名が出て、国名検索でその国まで回ります。会社員のAI実験室がAIと作りました。">
+<meta name="description" content="昼と夜の境目も雲もいまの地球。砕けば銀河になり、ほどけば平らな世界地図になる、回して遊べる3Dの地球儀です。国の形だけの見やすい地図、国名検索、東京からの距離つき。会社員のAI実験室がAIと作りました。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="回せる地球儀｜会社員のAI実験室">
-<meta property="og:description" content="平面だと歪む世界地図を、ドラッグで回せる地球儀に。拡大すると国名が出て、国名検索でその国まで回ります。会社員のAI実験室がAIと作りました。">
+<meta property="og:description" content="昼と夜の境目も雲もいまの地球。砕けば銀河になり、ほどけば平らな世界地図になる、回して遊べる3Dの地球儀です。国の形だけの見やすい地図、国名検索、東京からの距離つき。会社員のAI実験室がAIと作りました。">
 <meta property="og:url" content="https://ai-kaishain-lab.github.io/globe.html">
-<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-globe.png">
+<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-globe.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="lab.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-/* Layout: full-screen canvas globe, a slim instrument bar on top, a readout card bottom-left */
-:root{
-  /* 共通トークン（lab.css）を、このページで使う名前に割り当てる */
-  --bg:var(--paper-instrument); --fg:var(--ink); --muted:var(--ink-muted); --land-hi:var(--highlight);
-  --f-display:var(--font-sans); --f-mono:var(--font-mono);
-  /* 地球儀だけで使う地図の色 */
-  --ocean:#cfdde8; --ocean-edge:#9fb6c7; --land:#f7f5ef; --border:#8a9aa6;
+:root{color-scheme:dark;--ink:#fff;--dim:#b9c4d0;--glass:rgba(8,12,20,.62);--line:rgba(255,255,255,.2);--sun:#ffd98a;--on:#fff;--onk:#000;--sh:#000;--box:rgba(8,12,20,.94)}
+/* 国の地図：公開中の地球儀と同じ配色（端末の明暗に合わせる） */
+.map{--ink:#e3eaef;--dim:#8fa1ad;--glass:rgba(15,24,32,.86);--line:rgba(227,234,239,.2);--sun:#f08a4b;--on:#f08a4b;--onk:#0b1117;--sh:#0b1117;--box:rgba(15,24,32,.96)}
+@media(prefers-color-scheme:light){.map{color-scheme:light;--ink:#1f2a36;--dim:#4f5a66;--glass:rgba(255,255,255,.86);--line:rgba(31,42,54,.2);--sun:#c2541f;--on:#c2541f;--onk:#fff;--sh:#e9eef2;--box:rgba(255,255,255,.97)}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#000;transition:color .4s;color:var(--ink);font:500 15px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:none;cursor:grab}#gl.drag{cursor:grabbing}#ov{pointer-events:none}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--glass);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--on)}
+button[aria-pressed=true],.main{background:var(--on);color:var(--onk);border-color:var(--on);font-weight:700}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+header{position:fixed;z-index:2;inset:0 0 auto;display:flex;align-items:flex-start;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) 0 calc(18px + env(safe-area-inset-left,0px));pointer-events:none}
+header>*{pointer-events:auto}
+h1{font:400 clamp(24px,3.4vw,38px)/1.15 "Zen Antique","Hiragino Mincho ProN","Yu Mincho",serif;margin:0;white-space:nowrap;letter-spacing:.02em;text-shadow:0 0 18px var(--sh)}
+#clock,#cloud{white-space:nowrap;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 0 8px var(--sh)}
+#q{margin-left:auto;width:min(230px,42vw);height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--glass);font-size:16px;-webkit-user-select:text;user-select:text}
+#q::placeholder{color:var(--dim)}
+#ui{position:fixed;z-index:2;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#ui>*{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:100%}
+#modes{display:flex;border:1px solid var(--line);border-radius:27px;background:var(--glass);padding:4px;max-width:100%}
+#modes button{border:0;background:none;padding:0 clamp(9px,2.4vw,24px)}
+#modes button[aria-pressed=true]{background:var(--on)}
+.ctl{display:contents}
+.dial{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--glass);font-size:14px;width:min(420px,calc(100vw - 24px))}
+.dial input{flex:1;accent-color:var(--on);height:44px;margin:0;cursor:pointer}
+.dial span{white-space:nowrap}
+#hint{color:var(--dim);font-size:14px;text-align:center;text-shadow:0 0 8px var(--sh),0 0 3px var(--sh);margin:0;pointer-events:none}
+#card{position:fixed;z-index:2;left:calc(18px + env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);width:min(270px,calc(100vw - 36px));text-shadow:0 0 12px var(--sh),0 0 4px var(--sh);pointer-events:none}
+#card h2{font:400 clamp(26px,2.7vw,38px)/1.15 "Zen Antique","Hiragino Mincho ProN","Yu Mincho",serif;margin:0 0 8px}
+#card p{margin:0;color:var(--dim);font-size:15px}
+#card b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+#tip{position:fixed;z-index:3;pointer-events:none;background:#fff;color:#000;font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;transform:translate(14px,-34px);white-space:nowrap}
+#info{position:fixed;z-index:4;right:18px;top:calc(68px + env(safe-area-inset-top,0px));width:min(330px,calc(100vw - 36px));background:var(--box);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14px;color:var(--dim)}
+#info a{color:var(--ink)}#info p{margin:0 0 10px}#info p:last-child{margin:0}#info strong{color:var(--ink)}
+#err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;z-index:5;background:#000}
+#load{position:fixed;inset:0;margin:auto;height:1.5em;text-align:center;color:var(--dim)}
+#back{display:inline-block;padding:8px 0;color:var(--ink);font-size:14px;text-shadow:0 0 8px var(--sh)}
+#ask{padding:0;width:44px;flex:none;font-weight:700}
+@media(max-width:760px){
+ #card{top:calc(132px + env(safe-area-inset-top,0px));transform:none}#card h2{font-size:28px;margin-bottom:2px}#card p{font-size:14px}
+ #modes button{padding:0 clamp(6px,2.5vw,13px);font-size:14px}.row{gap:6px}.row button{padding:0 11px;font-size:14px}#hint{font-size:13px}h1{font-size:22px}#q{width:auto;flex:1;max-width:150px;padding:0 12px}header{gap:8px}
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --ocean:#122333; --ocean-edge:#2c4d66; --land:#33424d; --border:#5f7584}}
-:root[data-theme="dark"]{
-  --ocean:#122333; --ocean-edge:#2c4d66; --land:#33424d; --border:#5f7584}
-html,body{height:100%}
-body{margin:0;font-size:14px;line-height:normal;background:var(--bg);color:var(--fg);font-family:var(--f-display);overflow:hidden;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.app{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;padding-block:12px;box-sizing:border-box}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:2}
-.bar h1{font-size:18px;margin:0 8px 0 0;letter-spacing:.04em;text-wrap:balance}
-.search{flex:1 1 200px;min-width:0;max-width:320px}
-input,button{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
-input{width:100%;box-sizing:border-box;font-size:16px} /* 16px未満だとiPhoneで入力時に画面が拡大される */
-button{cursor:pointer}
-button:hover{border-color:var(--accent)}
-button[aria-pressed="true"]{background:var(--accent-strong);color:var(--on-accent);border-color:var(--accent-strong)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.stage{position:relative;flex:1;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-canvas.dragging{cursor:grabbing}
-.readout{position:absolute;left:0;bottom:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;
-  padding:10px 14px;min-width:200px;max-width:calc(100% - 2px);box-sizing:border-box;backdrop-filter:blur(6px);pointer-events:none}
-.readout .name{font-size:20px;font-weight:700}
-.readout .en{color:var(--muted);font-size:12px;margin-bottom:6px}
-.kv{font-family:var(--f-mono);font-size:12px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-variant-numeric:tabular-nums}
-.kv dt{color:var(--muted)} .kv dd{margin:0}
-.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;padding:3px 8px;border-radius:5px;white-space:nowrap;transform:translate(12px,-28px)}
-.hint{position:absolute;right:0;bottom:0;font-size:11px;color:var(--muted);text-align:right;line-height:1.6}
-.err{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
-.credit{margin-left:auto;font-size:13px;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line);padding:2px 0}
-.credit:hover{color:var(--accent)}
-@media (max-width:560px){.hint{display:none}.bar h1{font-size:16px;width:100%}}
 </style>
-
-<div class="app">
-  <div class="bar">
-    <h1>回せる地球儀</h1>
-    <div class="search"><input id="q" list="countries" placeholder="国名で移動（例：ブラジル）" autocomplete="off"><datalist id="countries"></datalist></div>
-    <button id="spin" aria-pressed="false">自転</button>
-    <button id="home">日本へ</button>
-    <button id="reset">縮尺リセット</button>
-    <a class="credit" href="tools.html">会社員のAI実験室の道具箱</a>
-  </div>
-  <div class="stage" id="stage">
-    <canvas id="c"></canvas>
-    <div class="tip" id="tip" hidden></div>
-    <div class="readout" id="readout">
-      <div class="name" id="rName">—</div>
-      <div class="en" id="rEn">国をクリックすると詳細を表示</div>
-      <dl class="kv">
-        <dt>カーソル</dt><dd id="rCur">—</dd>
-        <dt>視点中心</dt><dd id="rCen">—</dd>
-        <dt>面積(概算)</dt><dd id="rArea">—</dd>
-        <dt>倍率</dt><dd id="rZoom">1.0×</dd>
-      </dl>
-    </div>
-    <div class="hint">ドラッグ：回転　ホイール／ピンチ：拡大縮小（1.6倍以上で国名表示）<br>正射図法（地球儀の見え方そのもの）</div>
-  </div>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="回せる地球儀。ドラッグか矢印キーで回転、ホイールかピンチで拡大"></canvas>
+<canvas id="ov"></canvas>
+<header>
+  <div><h1>回せる地球儀</h1><div id="clock"></div><div id="cloud"></div><a id="back" href="tools.html">道具箱へ戻る</a></div>
+  <input id="q" list="names" placeholder="国をさがす" aria-label="国名でさがす" autocomplete="off"><datalist id="names"></datalist>
+  <button id="ask" aria-expanded="false" aria-label="この地球について">？</button>
+</header>
+<div id="info" hidden>
+  <p><strong>計算しているもの</strong><br>昼と夜の境目（表示中の時刻の太陽の位置）、東京からの距離、面積の倍率、国の形。</p>
+  <p id="realCloud" hidden><strong>観測データを使っているもの</strong><br>雲。気象衛星の画像から3時間ごとに作られる雲の配置です。流れる動きは付けていません。北極と南極のまわりは衛星から見えないので、雲を描いていません。寒い地方では、冷えた地面が雲に見えることがあります。<br>Contains modified EUMETSAT data. 雲画像：<a href="https://github.com/matteason/live-cloud-maps" target="_blank" rel="noopener">Live cloud maps</a></p>
+  <p><strong>演出で描いているもの</strong><br><span id="fakeCloud">雲（観測データを読み込めなかったため）、</span>地形の色と凹凸、街の灯りの広がり、星。</p>
+  <p>距離と昼夜は、その国でいちばん大きな陸地の中心で計算しています。</p>
 </div>
+<section id="card" aria-live="polite" hidden><h2 id="cName"></h2><p id="cBody"></p></section>
+<div id="tip" hidden></div>
+<div id="ui">
+  <p id="hint"></p>
+  <div class="row"><div class="ctl" id="ctlA">
+    <label class="dial"><span id="tLab">いま</span><input id="time" type="range" min="-12" max="12" step="0.05" value="0" aria-label="時刻を動かす"></label>
+    <button id="dawn">日の出を見る</button><button id="season">季節：今日</button>
+  </div>
+  <div class="ctl" id="ctlB" hidden><button id="shatter" class="main">砕く</button><button id="wave">波を起こす</button></div>
+  <div class="ctl" id="ctlC" hidden>
+    <label class="dial"><span>地球儀</span><input id="morph" type="range" min="0" max="1" step="0.001" value="0" aria-label="地球儀から平らな地図へほどく"><span>地図</span></label>
+  </div>
+  <div class="ctl" id="ctlD" hidden><button id="fit">全体を見る</button></div>
+    <button id="home">日本へ</button><button id="spin" aria-pressed="false">自転</button>
+  </div>
+    <div id="modes" role="group" aria-label="見せ方"><button data-m="0" aria-pressed="true">いまの地球</button><button data-m="1" aria-pressed="false">光の粒</button><button data-m="2" aria-pressed="false">ほどける地図</button><button data-m="3" aria-pressed="false">国の地図</button></div>
+</div>
+<div id="err" hidden></div>
+<p id="load">地球を組み立てています</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.hires.min.js"></script>
 <script>
-(function(){
-const stage=document.getElementById('stage'), canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
-const tip=document.getElementById('tip');
-if(!window.d3||!window.topojson||!window.Datamap||!Datamap.prototype.worldTopo||typeof Datamap.prototype.worldTopo!=='object'){
-  stage.innerHTML='<div class="err">地図データを読み込めませんでした。ページを再読み込みしてください。</div>';return;
+{
+const $=i=>document.getElementById(i), PI=Math.PI, RAD=PI/180;
+const fail=t=>{$('load').hidden=true;$('err').textContent=t;$('err').hidden=false;throw new Error(t)};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), mix=(a,b,t)=>a+(b-a)*t, smooth=t=>t*t*(3-2*t);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const topo=window.Datamap&&Datamap.prototype.worldTopo;
+if(!window.d3||!window.topojson||!topo||!topo.objects)fail('地図データを読み込めませんでした。ページを再読み込みしてください。');
+
+/* ---------- 国のデータ ---------- */
+const A3="ABW AW AFG AF AGO AO AIA AI ALB AL ALA AX AND AD ARE AE ARG AR ARM AM ASM AS ATA AQ ATF TF ATG AG AUS AU AUT AT AZE AZ BDI BI BEL BE BEN BJ BFA BF BGD BD BGR BG BHR BH BHS BS BIH BA BLM BL BLR BY BLZ BZ BMU BM BOL BO BRA BR BRB BB BRN BN BTN BT BWA BW CAF CF CAN CA CHE CH CHL CL CHN CN CIV CI CMR CM COD CD COG CG COK CK COL CO COM KM CPV CV CRI CR CUB CU CUW CW CYM KY CYP CY CZE CZ DEU DE DJI DJ DMA DM DNK DK DOM DO DZA DZ ECU EC EGY EG ERI ER ESP ES EST EE ETH ET FIN FI FJI FJ FLK FK FRA FR GUF GF FRO FO FSM FM GAB GA GBR GB GEO GE GGY GG GHA GH GIN GN GMB GM GNB GW GNQ GQ GRC GR GRD GD GRL GL GTM GT GUM GU GUY GY HKG HK HMD HM HND HN HRV HR HTI HT HUN HU IDN ID IMN IM IND IN CCK CC CXR CX IOT IO IRL IE IRN IR IRQ IQ ISL IS ISR IL ITA IT JAM JM JEY JE JOR JO JPN JP KAZ KZ KEN KE KGZ KG KHM KH KIR KI KNA KN KOR KR kosovo XK KWT KW LAO LA LBN LB LBR LR LBY LY LCA LC LIE LI LKA LK LSO LS LTU LT LUX LU LVA LV MAC MO MAF MF MAR MA MCO MC MDA MD MDG MG MDV MV MEX MX MHL MH MKD MK MLI ML MLT MT MMR MM MNE ME MNG MN MNP MP MOZ MZ MRT MR MSR MS MUS MU MWI MW MYS MY NAM NA NCL NC NER NE NFK NF NGA NG NIC NI NIU NU NLD NL NOR NO NPL NP NRU NR NZL NZ OMN OM PAK PK PAN PA PCN PN PER PE PHL PH PLW PW PNG PG POL PL PRI PR PRK KP PRT PT PRY PY PSE PS PYF PF QAT QA ROU RO RUS RU RWA RW ESH EH SAU SA SDN SD SSD SS SEN SN SGP SG SGS GS SHN SH SLB SB SLE SL SLV SV SMR SM SOM SO SPM PM SRB RS STP ST SUR SR SVK SK SVN SI SWE SE SWZ SZ SXM SX SYC SC SYR SY TCA TC TCD TD TGO TG THA TH TJK TJ TKM TM TLS TL TON TO TTO TT TUN TN TUR TR TWN TW TZA TZ UGA UG UKR UA URY UY USA US UZB UZ VCT VC VEN VE VGB VG VIR VI VNM VN VUT VU WLF WF WSM WS YEM YE ZAF ZA ZMB ZM ZWE ZW SJM SJ BES BQ MYT YT MTQ MQ REU RE VAT VA TKL TK TUV TV BVT BV GIB GI GLP GP UMI UM".split(' ');
+const a2={};for(let i=0;i<A3.length;i+=2)a2[A3[i]]=A3[i+1];
+let dn=null;try{dn=new Intl.DisplayNames(['ja'],{type:'region',style:'short'})}catch(e){}
+const EXTRA={northern_cyprus:'北キプロス',somaliland:'ソマリランド'};
+const TOKYO=[139.767,35.681], KM=6371.0088;
+const geo=topo.objects[Object.keys(topo.objects)[0]];
+const feats=topojson.feature(topo,geo).features.filter(f=>f.geometry);
+for(const f of feats){
+  const g=f.geometry, polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  let best=null,ba=-1,sum=0;
+  for(const p of polys){
+    let a=d3.geoArea({type:'Polygon',coordinates:p});
+    if(a>2*PI){p.forEach(r=>r.reverse());a=4*PI-a}           // 裏返った輪郭を直す
+    sum+=a;if(a>ba){ba=a;best=p}
+  }
+  const main={type:'Polygon',coordinates:best};
+  f.en=(f.properties&&f.properties.name)||f.id;
+  const c=a2[f.id];let ja=null;if(c&&dn)try{ja=dn.of(c)}catch(e){}
+  f.ja=EXTRA[f.id]||(ja&&ja!==c?ja.replace(/[(（].*/,''):f.en);
+  f.km2=sum*KM*KM;f.c=d3.geoCentroid(main);f.b=d3.geoBounds(f);
+  f.r=Math.max(...best[0].map(p=>d3.geoDistance(p,f.c)),.004);
+  f.d=d3.geoDistance(TOKYO,f.c)*KM;
 }
-// ISO alpha-3 -> alpha-2 (for Japanese names via Intl.DisplayNames)
-const A3=("AFG AF ALB AL DZA DZ AGO AO ARG AR ARM AM AUS AU AUT AT AZE AZ BHS BS BGD BD BLR BY BEL BE BLZ BZ BEN BJ BTN BT BOL BO BIH BA BWA BW BRA BR BRN BN BGR BG BFA BF BDI BI KHM KH CMR CM CAN CA CAF CF TCD TD CHL CL CHN CN COL CO COG CG COD CD CRI CR CIV CI HRV HR CUB CU CYP CY CZE CZ DNK DK DJI DJ DOM DO ECU EC EGY EG SLV SV GNQ GQ ERI ER EST EE ETH ET FLK FK FJI FJ FIN FI FRA FR GUF GF GAB GA GMB GM GEO GE DEU DE GHA GH GRC GR GRL GL GTM GT GIN GN GNB GW GUY GY HTI HT HND HN HUN HU ISL IS IND IN IDN ID IRN IR IRQ IQ IRL IE ISR IL ITA IT JAM JM JPN JP JOR JO KAZ KZ KEN KE PRK KP KOR KR KWT KW KGZ KG LAO LA LVA LV LBN LB LSO LS LBR LR LBY LY LTU LT LUX LU MKD MK MDG MG MWI MW MYS MY MLI ML MRT MR MEX MX MDA MD MNG MN MNE ME MAR MA MOZ MZ MMR MM NAM NA NPL NP NLD NL NCL NC NZL NZ NIC NI NER NE NGA NG NOR NO OMN OM PAK PK PSE PS PAN PA PNG PG PRY PY PER PE PHL PH POL PL PRT PT PRI PR QAT QA ROU RO RUS RU RWA RW ESH EH SAU SA SEN SN SRB RS SLE SL SVK SK SVN SI SLB SB SOM SO ZAF ZA SSD SS ESP ES LKA LK SDN SD SUR SR SWZ SZ SWE SE CHE CH SYR SY TWN TW TJK TJ TZA TZ THA TH TLS TL TGO TG TTO TT TUN TN TUR TR TKM TM UGA UG UKR UA ARE AE GBR GB USA US URY UY UZB UZ VUT VU VEN VE VNM VN YEM YE ZMB ZM ZWE ZW ATA AQ ATF TF CS- XK KOS XK").split(' ');
-const a3to2={};for(let i=0;i<A3.length;i+=2)a3to2[A3[i]]=A3[i+1];
-let dn=null;try{dn=new Intl.DisplayNames(['ja'],{type:'region'})}catch(e){}
-const extra={"-99":"北キプロス","SOL":"ソマリランド","CS-":"コソボ","KOS":"コソボ"};
-// 地図データでは北キプロス・コソボ・ソマリランドが同じID（-99）なので、英語名で引く
-const extraEn={"Northern Cyprus":"北キプロス","Kosovo":"コソボ","Somaliland":"ソマリランド"};
+const bySize=[...feats].sort((a,b)=>b.km2-a.km2);
+$('names').append(...[...feats].sort((a,b)=>a.ja.localeCompare(b.ja,'ja')).map(f=>Object.assign(document.createElement('option'),{value:f.ja,label:f.en})));
 
-const topo=Datamap.prototype.worldTopo;
-const objName=Object.keys(topo.objects)[0];
-const feats=topojson.feature(topo,topo.objects[objName]).features;
-feats.forEach(f=>{
-  const en=(f.properties&&f.properties.name)||f.id;
-  let ja=null;const a2=a3to2[f.id];
-  if(a2&&dn){try{ja=dn.of(a2)}catch(e){}}
-  f.ja=extraEn[en]||extra[f.id]||(ja&&ja!==a2?ja:en); f.en=en;
-  f.areaKm2=d3.geoArea(f)*6371.0088*6371.0088;
-  f.center=d3.geoCentroid(f);
-});
-const mesh=topojson.mesh(topo,topo.objects[objName],(a,b)=>a!==b);
-const land={type:'FeatureCollection',features:feats};
-const grat=d3.geoGraticule10();
-const special=[0,23.44,-23.44,66.56,-66.56];
+/* ---------- 街（緯度,経度,明るさ） ---------- */
+const CITY="35.7,139.7,10 34.7,135.5,8 35.2,136.9,6 33.6,130.4,4 43.1,141.4,3 38.3,140.9,3 34.4,132.5,3 26.2,127.7,2 37.9,139,2 36.6,136.6,2 31.6,130.5,2 34.7,137.7,2 37.6,127,9 35.2,129,5 35.9,128.6,3 39,125.7,1 39.9,116.4,9 39.1,117.2,7 31.2,121.5,10 32.1,118.8,6 30.3,120.2,6 23.1,113.3,9 22.5,114.1,9 22.3,114.2,7 30.6,114.3,6 30.6,104.1,6 29.6,106.5,6 34.3,108.9,5 41.8,123.4,5 45.8,126.5,4 36.1,120.4,5 36.7,117,5 34.7,113.6,5 28.2,113,4 26.1,119.3,4 24.5,118.1,4 25,102.7,3 43.8,87.6,3 38.9,121.6,4 28.7,115.9,3 31.8,117.2,4 25,121.5,7 22.6,120.3,5 47.9,106.9,2 14.6,121,8 10.3,123.9,3 7.1,125.6,2 21,105.8,5 10.8,106.7,6 16.1,108.2,2 13.8,100.5,8 18.8,99,2 11.6,104.9,2 16.8,96.2,3 3.1,101.7,6 1.35,103.8,8 -6.2,106.8,9 -7.3,112.7,6 -6.9,107.6,4 -7,110.4,4 3.6,98.7,3 -3,104.8,2 -5.1,119.4,2 -8.7,115.2,3 -1.3,116.8,1 28.6,77.2,10 19.1,72.9,9 22.6,88.4,8 13.1,80.3,6 13,77.6,7 17.4,78.5,6 23,72.6,6 18.5,73.9,5 21.2,72.8,4 26.9,75.8,4 26.8,80.9,4 26.4,80.3,3 21.1,79.1,3 23.3,77.4,3 25.6,85.1,3 11,77,3 9.9,76.3,3 23.8,90.4,7 22.4,91.8,3 6.9,79.9,3 27.7,85.3,2 24.9,67,7 31.5,74.3,7 33.7,73,4 30.2,71.5,3 34.5,69.2,2 35.7,51.4,7 36.3,59.6,4 32.7,51.7,3 29.6,52.5,3 38.1,46.3,3 33.3,44.4,6 30.5,47.8,4 29.4,48,5 26.2,50.6,4 25.3,51.5,5 25.2,55.3,8 24.5,54.4,6 23.6,58.4,3 24.7,46.7,7 21.5,39.2,6 21.4,39.8,4 24.5,39.6,3 26.4,50.1,4 15.4,44.2,2 31.8,35.2,5 32.1,34.8,6 31.95,35.9,4 33.9,35.5,4 33.5,36.3,3 41,29,8 39.9,32.9,5 38.4,27.1,4 37,35.3,3 40.4,49.9,4 41.7,44.8,3 40.2,44.5,2 41.3,69.2,4 43.2,76.9,3 51.2,71.4,2 55.8,37.6,10 59.9,30.3,7 56.8,60.6,4 55,82.9,4 56.3,44,4 55.8,49.1,4 53.2,50.2,4 47.2,39.7,4 54.7,56,3 55,73.4,3 56,92.9,3 52.3,104.3,2 48.5,135.1,2 43.1,131.9,2 62,129.7,1 50.5,30.5,5 50,36.2,3 46.5,30.7,3 49.8,24,3 53.9,27.6,4 52.2,21,6 50.1,19.9,4 51.1,17,4 54.4,18.6,3 54.7,25.3,3 56.9,24.1,3 59.4,24.7,3 60.2,24.9,5 59.3,18.1,5 57.7,12,3 59.9,10.8,4 60.4,5.3,2 69.6,18.9,1 64.1,-21.9,2 55.7,12.6,5 52.5,13.4,6 53.6,10,5 48.1,11.6,5 50.1,8.7,6 51.4,7,8 48.8,9.2,5 51.3,12.4,3 52.4,4.9,7 51.9,4.5,6 50.9,4.4,7 48.9,2.35,9 45.8,4.8,5 43.3,5.4,4 43.6,1.4,3 44.8,-.6,3 50.6,3.1,5 47.4,8.5,4 46.2,6.1,3 48.2,16.4,5 47.5,19.1,5 50.1,14.4,4 44.4,26.1,4 44.8,20.5,4 42.7,23.3,3 45.8,16,3 38,23.7,5 40.6,22.9,3 41.9,12.5,6 45.5,9.2,8 40.9,14.3,6 45.1,7.7,5 38.1,13.4,3 40.4,-3.7,7 41.4,2.2,6 39.5,-.4,4 37.4,-6,4 38.7,-9.1,5 41.2,-8.6,4 51.5,-.1,9 53.5,-2.2,7 52.5,-1.9,6 55.9,-4.3,4 53.3,-6.3,4 54.6,-5.9,2 30,31.2,9 31.2,29.9,6 25.7,32.6,3 24.1,32.9,2 27.2,31.2,3 15.6,32.5,3 9,38.7,3 -1.3,36.8,4 -6.8,39.3,3 .3,32.6,2 -4.3,15.3,3 6.5,3.4,7 9.1,7.4,3 12,8.5,3 5.6,-.2,4 5.3,-4,4 14.7,-17.4,3 33.6,-7.6,5 34,-6.8,3 31.6,-8,2 36.8,3.1,5 35.7,-.6,3 36.8,10.2,4 32.9,13.2,4 32.1,20.1,2 -8.8,13.2,3 -26.2,28,8 -25.7,28.2,5 -33.9,18.4,5 -29.9,31,4 -17.8,31,2 -15.4,28.3,2 -26,32.6,2 -18.9,47.5,1 -33.9,151.2,7 -37.8,145,7 -27.5,153,5 -32,115.9,4 -34.9,138.6,4 -35.3,149.1,2 -36.8,174.8,4 -41.3,174.8,2 -43.5,172.6,2 21.3,-157.9,3 40.7,-74,10 34.05,-118.2,10 41.9,-87.6,9 29.8,-95.4,8 32.8,-96.8,8 39.95,-75.2,7 38.9,-77,8 42.4,-71.1,7 33.7,-84.4,8 25.8,-80.2,7 28,-82.5,5 28.5,-81.4,5 42.3,-83,7 33.4,-112.1,6 37.8,-122.4,8 47.6,-122.3,6 45.5,-122.7,4 44.98,-93.3,6 39.7,-105,5 38.6,-90.2,5 39.1,-94.6,5 32.7,-117.2,6 36.2,-115.1,6 40.8,-111.9,4 40,-83,5 41.5,-81.7,5 40.4,-80,5 39.8,-86.2,5 36.2,-86.8,4 35.2,-80.8,5 35.1,-90,4 30,-90.1,4 29.4,-98.5,5 35.5,-97.5,4 30.3,-97.7,5 35.8,-78.6,4 43,-87.9,4 38.3,-85.8,4 61.2,-149.9,2 43.7,-79.4,8 45.5,-73.6,6 49.3,-123.1,5 51,-114.1,4 53.5,-113.5,4 49.9,-97.1,3 45.4,-75.7,4 46.8,-71.2,3 44.6,-63.6,2 19.4,-99.1,9 25.7,-100.3,6 20.7,-103.3,5 19,-98.2,4 21,-89.6,2 32.5,-117,4 21.1,-101.7,3 14.6,-90.5,3 13.7,-89.2,3 9.9,-84.1,3 9,-79.5,3 23.1,-82.4,3 18.5,-69.9,4 18.4,-66.1,5 18,-76.8,2 10.5,-66.9,5 10.6,-71.6,3 4.7,-74.1,6 6.2,-75.6,4 3.4,-76.5,3 10.9,-74.8,3 -.2,-78.5,3 -2.2,-79.9,3 -12,-77,6 -16.4,-71.5,2 -16.5,-68.1,2 -17.8,-63.2,2 -23.5,-46.6,10 -22.9,-43.2,8 -19.9,-43.9,6 -15.8,-47.9,5 -12.97,-38.5,4 -8,-34.9,4 -3.7,-38.5,4 -3.1,-60,2 -1.5,-48.5,3 -25.4,-49.3,5 -30,-51.2,5 -16.7,-49.3,4 -34.6,-58.4,9 -31.4,-64.2,4 -32.9,-60.7,4 -32.9,-68.8,3 -34.9,-56.2,4 -33.4,-70.7,6 -36.8,-73,3 -25.3,-57.6,3 -53.2,-70.9,1".split(' ').map(s=>s.split(',').map(Number)).map(([a,b,w])=>[b,a,w]);
+let seed=7;const rnd=()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}, gau=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*PI*rnd());
 
-const dl=document.getElementById('countries');
-[...feats].sort((a,b)=>a.ja.localeCompare(b.ja,'ja')).forEach(f=>{const o=document.createElement('option');o.value=f.ja;o.label=f.en;dl.appendChild(o)});
+/* ---------- 焼き込み用の下絵（陸・灯り・気候） ---------- */
+const gl=$('gl').getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+if(!gl)fail('この端末のブラウザでは3D表示（WebGL2）が使えませんでした。');
+const LOW=/[?&]low/.test(location.search), TW=LOW?1024:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)), BW=LOW?1024:2048;
+function sheet(w){const c=document.createElement('canvas');c.width=w;c.height=w/2;const x=c.getContext('2d',{willReadFrequently:w<=1440});x.fillStyle='#000';x.fillRect(0,0,w,w/2);
+  const p=d3.geoEquirectangular().scale(w/2/PI).translate([w/2,w/4]).precision(.1);return{c,x,path:d3.geoPath(p,x),w,at:(o,a)=>[(o+180)/360*w,(90-a)/180*w/2]}}
+const base=sheet(TW);
+{ const{x,path,at,w}=base,u=w/4096;
+  x.fillStyle='#f00';for(const f of feats){x.beginPath();path(f);x.fill()}
+  x.globalCompositeOperation='lighter';
+  const dot=(o,a,r,l)=>{const[X,Y]=at(o,a);x.fillStyle=`rgba(0,0,255,${l})`;x.fillRect(X-r/2,Y-r/2,r,r)};
+  const halo=(o,a,r,l)=>{const[X,Y]=at(o,a),g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,`rgba(0,0,255,${l})`);g.addColorStop(.35,`rgba(0,0,255,${l*.35})`);g.addColorStop(1,'rgba(0,0,255,0)');x.fillStyle=g;x.fillRect(X-r,Y-r,2*r,2*r)};
+  for(const[o,a,s]of CITY){
+    halo(o,a,(4+s*1.7)*u,.55+s*.045);
+    const n=s*s*4+14,k=1/Math.max(.3,Math.cos(a*RAD));
+    for(let i=0;i<n;i++){const d=Math.abs(gau())*(.35+s*.17),t=rnd()*2*PI;dot(o+Math.cos(t)*d*k,a+Math.sin(t)*d*.85,(1.2+rnd()*1.8)*u,.16+rnd()*.5)}
+  }
+  for(let i=0;i<CITY.length;i++)for(let j=i+1;j<CITY.length;j++){        // 街をつなぐ道
+    const A=CITY[i],B=CITY[j],d=d3.geoDistance(A,B)*KM;if(d>620||A[2]+B[2]<6)continue;
+    const it=d3.geoInterpolate(A,B),n=d/9,wv=gau()*.4;for(let q=0;q<n;q++){const p=it(q/n),e=Math.sin(q/n*PI)*wv;dot(p[0]+e+gau()*.05,p[1]+e+gau()*.05,1.4*u,.1+rnd()*.28)}
+  }
+  for(const[o,a,so,sa,n]of[[9,49,9,5,2600],[78,22,7,6,2600],[116,32,6,6,2600],[-83,38,8,5,2600],[138,36,2.4,1.2,160],[110,-7.3,3,.5,500],[31.2,29,.7,2,500],[6,7,4,3,500],[-48,-21,5,4,700],[35,52,9,4,900],[28,-27,3,2,300],[-100,21,4,3,400],[73,31,3,3,500]])
+    for(let i=0;i<n;i++)dot(o+gau()*so,a+gau()*sa,(1+rnd()*1.6)*u,.1+rnd()*.42);
+}
+const clim=sheet(1024);
+{ const{x,path,at}=clim;
+  x.fillStyle='#00f';for(const f of feats)if(f.id==='GRL'||f.id==='ATA'){x.beginPath();path(f);x.fill()}
+  x.globalCompositeOperation='lighter';
+  const blob=(o,a,rx,ry,col,l)=>{const[X,Y]=at(o,a);x.save();x.translate(X,Y);x.scale(rx/360*1024,ry/180*512);const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,`rgba(${col},${l})`);g.addColorStop(.5,`rgba(${col},${l*.6})`);g.addColorStop(1,`rgba(${col},0)`);x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore()};
+  for(const[o,a,rx,ry,l]of[[-5,23,17,12,.95],[12,23,17,12,.9],[27,23,14,12,.9],[47,22,15,12,.9],[56,31,11,8,.7],[66,29,8,8,.6],[72,27,6,5,.6],[61,41,13,7,.65],[83,39,11,5,.95],[104,42,12,6,.8],[122,-25,14,9,.9],[135,-26,13,9,.9],[142,-27,8,8,.5],[-70,-23,4,9,.9],[-69,-42,6,10,.6],[21,-24,9,8,.7],[15,-24,4,8,.8],[-112,34,9,9,.75],[-105,27,7,7,.65],[-115,41,6,5,.5],[45,6,7,7,.6]])blob(o,a,rx,ry,'255,0,0',l);
+  const R=(pts,r,l)=>{for(let i=0;i+1<pts.length;i++){const n=Math.ceil(d3.geoDistance(pts[i],pts[i+1])/RAD/(r*.45));for(let q=0;q<=n;q++)blob(mix(pts[i][0],pts[i+1][0],q/n),mix(pts[i][1],pts[i+1][1],q/n),r,r*.8,'0,255,0',l)}};
+  R([[72,35.5],[78,32],[84,29],[90,28.3],[97,29]],3,.34);R([[80,34],[88,33],[95,33]],7,.2);R([[74,38],[84,36.5],[94,37]],3,.26);R([[70,41],[78,42],[86,43]],2.6,.28);R([[86,49],[92,50],[99,50]],3,.18);
+  R([[-78,1],[-78,-6],[-75,-12],[-69,-16],[-67,-22],[-69,-30],[-70,-36],[-72,-44],[-73,-51]],2.6,.3);R([[-76,3],[-73,8]],2.2,.24);
+  R([[-150,63],[-141,61],[-131,57],[-122,52],[-115,49],[-110,44],[-107,39],[-106,35]],3.2,.24);R([[-122,48],[-121,42],[-118,36]],2,.22);R([[-108,29],[-104,23],[-99,18]],2.4,.2);
+  R([[6,45],[10,46.5],[14,47]],1.8,.36);R([[40,43.3],[47,41.8]],1.6,.3);R([[45,37],[50,33],[56,29]],2.4,.22);R([[30,38],[41,39]],2.4,.14);R([[37,13],[39,9],[36,1],[34,-8]],2.8,.17);R([[7,60],[13,65],[18,68.5]],2.4,.2);R([[-8,31],[0,34],[8,35.5]],1.8,.2);R([[58,52],[60,60],[64,67]],2,.13);
+  R([[137.5,35.6],[138.5,36.5],[140,38.6],[140.8,40]],.95,.36);R([[142.8,43.4],[143,43]],1.1,.26);R([[132,34],[134,34]],.8,.12);R([[150,-36],[147,-37]],1.7,.17);R([[168,-45],[171.5,-43]],1.3,.34);R([[29,-30],[29,-27]],2,.17);R([[128,64],[140,66],[150,63]],4,.15);R([[120,57],[132,56]],4,.12);R([[138,-4],[145,-6]],1.6,.28);R([[-83,35],[-76,41]],1.8,.1);
+}
+const picked=sheet(LOW?1024:2048);
 
-const proj=d3.geoOrthographic().clipAngle(90).precision(.4);
-const path=d3.geoPath(proj,ctx);
-let W=0,H=0,R=0,dpr=1,scaleK=1, rot=[-138,-36,0], sel=null, hov=null, spin=false, vel=[0,0], anim=null;
+/* ---------- WebGL の土台 ---------- */
+const NOISE=`
+float h3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p,int n){float s=0.,a=.5;for(int i=0;i<n;i++){s+=a*vn(p);p=p.yzx*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+`;
+const HEAD='#version 300 es\nprecision highp float;precision highp int;\n#define PI 3.14159265359\n';
+const GEO=`
+uniform float uL0,uP0,uM,uS,uYo,uF,uFs;uniform vec2 uC,uRes;const float CD=3.2;
+vec3 dirOf(vec2 g){return vec3(cos(g.y)*sin(g.x),sin(g.y),cos(g.y)*cos(g.x));}
+vec3 toView(vec3 n){float a=-uL0;n=vec3(n.x*cos(a)+n.z*sin(a),n.y,-n.x*sin(a)+n.z*cos(a));return vec3(n.x,n.y*cos(uP0)-n.z*sin(uP0),n.y*sin(uP0)+n.z*cos(uP0));}
+vec3 toGeo(vec3 n){n=vec3(n.x,n.y*cos(uP0)+n.z*sin(uP0),-n.y*sin(uP0)+n.z*cos(uP0));float a=uL0;return vec3(n.x*cos(a)+n.z*sin(a),n.y,-n.x*sin(a)+n.z*cos(a));}
+// 球 → 円筒 → 平面へ、曲がりを伸ばしながらほどく
+vec3 place(float rel,float lat,float h){
+ float a=max(1.-uM,.0015),r=1./a,g=rel*a,c=mix(cos(lat),1.,uM),q=sin(g*.5);
+ float la=clamp(lat,-1.43,1.43),my=log(tan(PI*.25+la*.5));
+ vec3 p=vec3(c*sin(g)*r,mix(sin(lat),my-uYo,uM),c*(1.-2.*q*q*r)-uM);
+ p*=mix(1.,uS,uM);p+=(uM<.5?normalize(vec3(p.x,p.y,p.z)+vec3(0,0,1e-4)):vec3(0,0,1))*h*mix(1.,uS,uM);
+ float t=uP0*(1.-uM);return vec3(p.x,p.y*cos(t)-p.z*sin(t),p.y*sin(t)+p.z*cos(t));}
+vec4 proj(vec3 p){float w=CD-p.z;return vec4((2.*uC.x/uRes.x-1.)*w+2.*uF*p.x/uRes.x,(1.-2.*uC.y/uRes.y)*w+2.*uF*p.y/uRes.y,1.0033*w-.0802,w);}
+float wrapL(float x){return mod(x+PI,2.*PI)-PI;}
+`;
+function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,HEAD+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))fail('描画の準備に失敗しました。'+gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))fail('描画の準備に失敗しました。'+gl.getProgramInfoLog(p));
+  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return{p,u}}
+function vao(list,idx){const v=gl.createVertexArray();gl.bindVertexArray(v);list.forEach(([d,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
+  if(idx){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW)}gl.bindVertexArray(null);return v}
+const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+function tex(src,w){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(src)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,w/2,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.generateMipmap(gl.TEXTURE_2D);return t}
+const use=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
+const quad=vao([[new Float32Array([-1,-1,3,-1,-1,3]),2]]);
+const QV='layout(location=0)in vec2 a;out vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0,1);}';
+const tBase=tex(base.c),tClim=tex(clim.c),tSel=tex(picked.c);
 
-function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
-let C={};function readColors(){['--ocean','--ocean-edge','--land','--land-hi','--border','--grid','--accent','--fg'].forEach(k=>C[k]=cssVar(k))}
-readColors();
-try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();draw()})}catch(e){}
-new MutationObserver(()=>{readColors();draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function bake(w,fs,set){const P=prog(QV,fs),t=tex(null,w),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  gl.viewport(0,0,w,w/2);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.useProgram(P.p);set(P.u);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);return t}
+// 焼いた絵は v=0 が北極（元のキャンバスと同じ向き）
+const tLand=bake(BW,NOISE+`in vec2 uv;out vec4 o;uniform sampler2D uB,uK;
+void main(){float lon=(uv.x-.5)*2.*PI,lat=(.5-uv.y)*PI;vec3 n=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
+ float n1=fbm(n*5.,6),n2=fbm(n*22.+3.,5),n3=fbm(n*70.,4);vec2 w=vec2(n1-.5,fbm(n*7.+9.,4)-.5)*vec2(.035,.05);
+ vec3 k=textureLod(uK,uv+w,0.).rgb;float dry=k.r,ice=textureLod(uK,uv,0.).b;
+ float ridge=1.-abs(fbm(n*34.,5)*2.-1.);float ht=clamp(k.g*(.45+.85*ridge)+(n2-.5)*.16+.06,0.,1.);
+ float al=abs(lat)/RAD_;float coast=textureLod(uB,uv,log2(float(textureSize(uB,0).x)/128.)).r;
+ vec3 rain=mix(vec3(.030,.095,.028),vec3(.055,.135,.035),n2),grass=mix(vec3(.13,.17,.055),vec3(.21,.21,.085),n2),sand=mix(vec3(.50,.34,.17),vec3(.66,.49,.28),n2+.3*(n3-.5)),taiga=mix(vec3(.035,.075,.035),vec3(.085,.11,.055),n2),tundra=mix(vec3(.17,.16,.11),vec3(.27,.25,.19),n2);
+ float a2=al+(n1-.5)*16.;vec3 c=mix(rain,grass,smoothstep(8.,24.,a2));c=mix(c,rain*1.35,smoothstep(26.,36.,a2)*.55);c=mix(c,taiga,smoothstep(44.,56.,a2));c=mix(c,tundra,smoothstep(62.,70.,a2));
+ c=mix(c,sand,smoothstep(.22,.62,dry+(n1-.5)*.35));c=mix(c,vec3(.27,.22,.17)*(.7+.6*ridge),smoothstep(.2,.55,ht)*.75);
+ float snow=smoothstep(.62,.80,ht+al*.0055-.10+(n3-.5)*.12);snow=max(snow,smoothstep(69.,77.,a2));snow=max(snow,ice);c=mix(c,vec3(.84,.88,.92)*(.9+.12*n2),snow);
+ o=vec4(sqrt(clamp(c*(.82+.36*n3),0.,1.)),ice>.5?.25+n2*.2:ht);}`.replace('RAD_','(PI/180.)'),u=>{use(0,tBase);use(1,tClim);gl.uniform1i(u.uB,0);gl.uniform1i(u.uK,1)});
+const tCloud=bake(BW,NOISE+`in vec2 uv;out vec4 o;
+void main(){float lon=(uv.x-.5)*2.*PI,lat=(.5-uv.y)*PI;vec3 n=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
+ vec3 q=n*vec3(2.6,4.6,2.6);vec3 w=vec3(fbm(q+1.3,5),fbm(q+7.1,5),fbm(q+4.7,5))-.5;
+ for(int i=0;i<7;i++){float f=float(i);float la=(mod(f,2.)<1.?1.:-1.)*(.66+.12*sin(f*2.3)),lo=f*.93-2.7;vec3 c=vec3(cos(la)*sin(lo),sin(la),cos(la)*cos(lo));float d=distance(n,c),s=exp(-d*d*34.)*1.5*sign(la);vec3 t=cross(c,n);n=normalize(n*cos(s)+t*sin(s));}
+ float f=fbm(n*vec3(3.4,5.2,3.4)+w*2.3,7),d=fbm(n*24.+w*3.,5);float al=abs(lat);
+ float band=.10*exp(-al*al*60.)-.11*exp(-pow(al-.42,2.)*34.)+.07*exp(-pow(al-.95,2.)*14.);
+ float c=smoothstep(.50,.76,f+band+(d-.5)*.22);o=vec4(c,smoothstep(.40,.78,f+band),d,1);}`,()=>{});
 
-function resize(){
-  const r=stage.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;
-  canvas.width=W*dpr;canvas.height=H*dpr;R=Math.min(W,H)/2-14;draw();
+/* ---------- 形（球の網・国境・星・粒・航路） ---------- */
+const NX=256,NY=128,gv=[],gi=[];
+for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++)gv.push((i/NX*2-1)*PI,(.5-j/NY)*PI);
+for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;gi.push(a,b,a+1,a+1,b,b+1)}
+const vGrid=vao([[new Float32Array(gv),2]],new Uint16Array(gi));
+function lineBuf(ml){const p=[],m=[];for(const l of ml)for(let i=0;i+1<l.length;i++){const A=l[i],B=l[i+1];let bx=B[0];if(Math.abs(bx-A[0])>180)bx+=bx<A[0]?360:-360;const mid=(A[0]+bx)/2*RAD;p.push(A[0]*RAD,A[1]*RAD,bx*RAD,B[1]*RAD);m.push(mid,mid)}
+  return{v:vao([[new Float32Array(p),2],[new Float32Array(m),1]]),n:m.length}}
+const lines=lineBuf(topojson.mesh(topo,geo,(a,b)=>a!==b).coordinates),coast=lineBuf(topojson.mesh(topo,geo,(a,b)=>a===b).coordinates);
+const sv=[];for(let i=0;i<2600;i++){const y=rnd()*2-1,t=rnd()*2*PI,r=Math.sqrt(1-y*y);sv.push(r*Math.cos(t),y,r*Math.sin(t),Math.pow(rnd(),7))}
+const vStar=vao([[new Float32Array(sv),4]]);
+const NP=LOW?16000:innerWidth<760?60000:95000, pg=[],pr=[];
+{ const s=sheet(1440);s.x.drawImage(base.c,0,0,1440,720);const d=s.x.getImageData(0,0,1440,720).data,GA=PI*(3-Math.sqrt(5)),T=NP*2.9|0;
+  for(let i=0;i<T;i++){const y=1-2*(i+.5)/T,la=Math.asin(y);let lo=(i*GA)%(2*PI);if(lo>PI)lo-=2*PI;const k=((((PI/2-la)/PI*719)|0)*1440+((lo/2/PI+.5)*1439|0))*4,land=d[k]>120;
+    if(land||i%9===0){pg.push(lo,la,land?1:0,d[k+2]/255);pr.push(rnd(),rnd(),rnd(),rnd())}}}
+const nPart=pr.length/4,vPart=vao([[new Float32Array(pg),4],[new Float32Array(pr),4]]);
+const ARC=420;let vArc=null;
+
+/* ---------- 描画プログラム ---------- */
+const pSky=prog(QV,NOISE+GEO+`in vec2 uv;out vec4 o;uniform vec3 uSun;uniform float uFlat,uB,uBoom,uPl;uniform vec3 uBg;
+void main(){vec2 px=vec2(uv.x,1.-uv.y)*uRes;vec3 d=normalize(vec3((px.x-uC.x)/uF,-(px.y-uC.y)/uF,-1.)),ds3=normalize(vec3((px.x-uC.x)/uFs,-(px.y-uC.y)/uFs,-1.));vec3 g=toGeo(ds3);
+ float band=exp(-pow(dot(g,normalize(vec3(.45,.62,-.64))),2.)*16.),m=fbm(g*5.,5);vec3 c=vec3(.013,.016,.025)*band*pow(smoothstep(.36,.80,m),1.6)+vec3(.0004,.0007,.0018);
+ vec3 s=toView(uSun);float tc=dot(vec3(0,0,-CD),d);float b=sqrt(max(CD*CD-tc*tc,0.));vec3 p=vec3(0,0,CD)+d*tc;vec3 pn=normalize(p);float mu=dot(pn,s);
+ float ds=max(dot(ds3,s),0.),vis=smoothstep(.995,1.012,b);
+ c+=vis*(vec3(1.,.93,.82)*(pow(ds,9000.)*30.+pow(ds,700.)*1.3)+vec3(1.,.72,.42)*pow(ds,60.)*.30+vec3(1.,.55,.28)*pow(ds,14.)*.07)*(1.-uFlat)*(1.-.6*uB);
+ float h=max(b-1.,0.),lit=smoothstep(-.24,.35,mu);
+ vec3 air=mix(vec3(1.,.36,.12),vec3(.20,.48,1.),smoothstep(-.12,.22,mu));
+ float thin=exp(-h/.020)*.95+exp(-h/.075)*.24;c+=air*thin*smoothstep(.965,.985,b)*lit*mix(1.,.55,uFlat)*(1.-uB)*(1.-min(uBoom*4.,1.))*(1.-smoothstep(0.,.45,uM))*(1.+3.*pow(ds,30.)*(1.-uFlat));
+ c+=vec3(.95,.62,.30)*uB*exp(-h/.10)*.10*step(1.,b)*(1.-min(uBoom*3.,1.))+vec3(1.,.66,.34)*uB*uBoom*(exp(-b*b*9.)*.30+exp(-b*3.4)*.09);
+ c=mix(c,vec3(.0004,.0007,.0018),smoothstep(.0,.5,uM)*.85);
+ c=1.-exp(-c*1.25);o=vec4(mix(pow(c,vec3(1./2.2)),uBg,uPl),1);}`);
+const pStar=prog(GEO+`layout(location=0)in vec4 a;out float b;uniform float uT,uDpr,uPl;void main(){vec3 v=toView(a.xyz);b=(1.-uPl)*(.22+a.w)*(.82+.18*sin(uT*1.7+a.x*90.));
+ if(v.z>-.05){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;return;}gl_Position=vec4(2.*(uC.x+uFs*v.x/-v.z)/uRes.x-1.,1.-2.*(uC.y-uFs*v.y/-v.z)/uRes.y,.9999,1);gl_PointSize=(1.+a.w*2.6)*uDpr;}`,
+ `in float b;out vec4 o;void main(){float d=length(gl_PointCoord-.5);o=vec4(vec3(.86,.92,1.)*b*smoothstep(.5,.1,d),1);}`);
+const pEarth=prog(GEO+`layout(location=0)in vec2 a;out vec2 g;out vec3 vp;void main(){g=vec2(a.x+uL0,a.y);vp=place(a.x,a.y,0.);gl_Position=proj(vp);}`,
+ GEO+`in vec2 g;in vec3 vp;out vec4 o;uniform sampler2D uB,uLd,uCl,uSl,uCv;uniform float uLive;uniform vec3 uSun,uCo,uCe,uLa,uBd,uHi,uAc;uniform float uT,uFlat,uPt,uSelA,uPl,uGr;
+void main(){vec2 uv=vec2(g.x/(2.*PI)+.5,.5-g.y/PI);vec2 dx=dFdx(vec2(g.x/(2.*PI),-g.y/PI)),dy=dFdy(vec2(g.x/(2.*PI),-g.y/PI));
+ #define S(t,u) textureGrad(t,u,dx,dy)
+ vec3 n=dirOf(g);vec4 b=S(uB,uv);float land=smoothstep(.35,.65,b.r);vec4 ld=S(uLd,uv);vec3 alb=ld.rgb*ld.rgb;
+ vec3 E=vec3(cos(g.x),0,-sin(g.x)),N=cross(n,E);float e=1.4/float(textureSize(uLd,0).x);
+ float hx=S(uLd,uv+vec2(e,0)).a-S(uLd,uv-vec2(e,0)).a,hy=S(uLd,uv-vec2(0,e*2.)).a-S(uLd,uv+vec2(0,e*2.)).a;
+ vec3 nb=normalize(n-(E*hx+N*hy)*1.9*land*float(textureSize(uLd,0).x)/2048.);
+ float L=log2(float(textureSize(uB,0).x)/256.);float near=textureLod(uB,uv,L).r,near2=textureLod(uB,uv,L+1.6).r;
+ vec3 sea=mix(vec3(.0045,.020,.060),vec3(.012,.075,.125),smoothstep(.02,.55,near2));sea=mix(sea,vec3(.035,.21,.24),smoothstep(.22,.62,near)*.75);
+ sea=mix(sea,vec3(.62,.72,.78),smoothstep(1.30,1.42,g.y+(ld.a-.1)*.5));
+ float mu=dot(n,uSun),day=smoothstep(-.09,.20,mu),dif=max(dot(nb,uSun),0.);
+ vec3 vn=toView(n),V=normalize(vec3(0,0,CD)-vp);float nv=mix(max(dot(vn,V),0.),1.,smoothstep(0.,.3,uM));
+ vec2 so=vec2(dot(uSun,E),-dot(uSun,N)*2.);float cl=0.,sh=0.;
+ if(uLive<1.){vec2 cu=uv+vec2(uT*.00022,0);cl=S(uCl,cu).r*.92;sh=S(uCl,cu+so*.0022).r;}
+ if(uLive>0.){cl=mix(cl,S(uCv,uv).r*.95,uLive);sh=mix(sh,S(uCv,uv+so*.0014).r,uLive);}
+ vec3 sunC=mix(vec3(1.,.42,.17),vec3(1.,.965,.91),smoothstep(-.02,.33,mu));
+ vec3 surf=mix(sea,alb,land);vec3 lit=surf*(dif*2.35*sunC*(1.-sh*.52)+.018*vec3(.4,.6,1.))*day;
+ vec3 H=normalize(toView(uSun)+V);float sp=pow(max(dot(vn,H),0.),130.)*1.5+pow(max(dot(vn,H),0.),22.)*.16;lit+=sunC*sp*(1.-land)*(1.-cl)*day;
+ vec3 cloud=vec3(.95,.97,1.)*(max(mu,0.)*1.75*sunC+.012)*day+vec3(.010,.014,.022)*(1.-day);
+ vec3 c=mix(lit,cloud,cl*(.90-.12*day));
+ float li=b.b*b.b*land;float night=smoothstep(.06,-.14,mu);
+ vec3 glow=(vec3(1.,.60,.24)*li*2.5+vec3(1.,.86,.62)*pow(li,2.5)*3.2+vec3(1.,.5,.18)*textureLod(uB,uv,L-1.).b*(.012+.26*land));
+ c+=surf*vec3(.10,.16,.30)*.13*night;c+=glow*night*(1.-cl*.72);
+ float rim=pow(1.-nv,3.2);vec3 air=mix(vec3(1.,.36,.13),vec3(.23,.52,1.),smoothstep(-.10,.24,mu));c=mix(c,air*(.20+.95*day),rim*smoothstep(-.28,.18,mu)*.80);c+=vec3(.05,.11,.24)*pow(1.-nv,1.4)*day*.28;
+ // 図として見せる明るい地球
+ vec3 f=mix(sea*2.7+vec3(.0,.018,.035),alb*2.1+.035,land)*(.45+.75*max(dot(nb,normalize(n+E*-.55+N*.45)),0.));
+ vec2 dg=g/(PI/12.),fw=fwidth(dg);vec2 gl2=abs(fract(dg-.5)-.5)/fw;f+=vec3(.5,.7,.9)*.10*(1.-min(min(gl2.x,gl2.y),1.));
+ vec2 ce=round(g/(PI/6.))*(PI/6.);ce.y=clamp(ce.y,-PI/3.,PI/3.);float td=acos(clamp(dot(n,dirOf(ce)),-1.,1.))-.105;float tw=fwidth(td);float ring=1.-smoothstep(tw*.8,tw*2.,abs(td));
+ f=mix(f,vec3(1.,.66,.20),max(ring*.95,(td<0.?.13:0.)));f*=mix(1.,.55+.45*nv,1.-uM);
+ c=mix(c,f,uFlat);
+ float se=S(uSl,uv).r;c=mix(c,mix(min(c*1.15,1.),vec3(1.05,.62,.14),mix(.24,.56,uFlat)+.07*sin(uT*2.4)),smoothstep(.3,.7,se)*uSelA*(1.-uPt));
+ // 光の粒のときは、暗いガラス玉になる
+ vec3 ball=vec3(.0008,.0018,.005)+vec3(.95,.62,.30)*pow(1.-nv,4.)*.16;c=mix(c,ball,uPt);
+ if(!gl_FrontFacing)c*=.35;
+ c=pow(1.-exp(-c*1.32),vec3(1./2.2));
+ if(uPl>0.){                                                 // 国の地図：公開中の版と同じ、塗りと線だけの地球儀
+  vec2 q=vn.xy-vec2(-.3,.35);vec3 m=mix(uCo,uCe,clamp((length(q)-.1)/1.2,0.,1.));
+  vec2 g1=g/(PI/18.),w1=fwidth(g1),l1=abs(fract(g1-.5)-.5)/w1;m=mix(m,uGr>.5?vec3(.16,.27,.37):vec3(.59,.75,.86),(1.-min(min(l1.x,l1.y),1.))*.16);
+  float e1=clamp(fwidth(b.r)*.8,.004,.5);m=mix(m,uLa,smoothstep(.5-e1,.5+e1,b.r));
+  m=mix(m,uHi,smoothstep(.5-e1,.5+e1,se)*uSelA);
+  float fy=fwidth(g.y),dash=step(.5,fract(g.x*90./PI));float eq=1.-smoothstep(.5,1.4,abs(g.y)/fy),tr=min(abs(abs(g.y)-.40910),abs(abs(g.y)-1.16169))/fy;
+  m=mix(m,uAc,max(eq*.7,(1.-smoothstep(.5,1.4,tr))*dash*.45));m=mix(m,uBd,smoothstep(.10,.03,nv));
+  c=mix(c,m,uPl);}
+ o=vec4(c,1);}`);
+const pLine=prog(GEO+`layout(location=0)in vec2 a;layout(location=1)in float m;out float v;uniform float uUp;void main(){float r=wrapL(m-uL0)+(a.x-m);vec3 p=place(r,a.y,uUp);gl_Position=proj(p);v=mix(clamp((p.z-.3125)*4.,0.,1.),1.,uM);}`,
+ `in float v;out vec4 o;uniform vec4 uCol;uniform float uPl;void main(){o=uPl>.5?vec4(uCol.rgb,uCol.a*v):vec4(uCol.rgb*uCol.a*v,1);}`);
+const pPart=prog(GEO+`layout(location=0)in vec4 a;layout(location=1)in vec4 r;uniform float uT,uBoom,uA,uDpr,uK,uSpin;uniform vec2 uTilt;uniform vec3 uSun;uniform vec4 uRip[5];out vec3 col;
+void main(){vec3 n=dirOf(a.xy);float h=0.;for(int i=0;i<5;i++){float t=uT-uRip[i].w;if(t<0.||t>4.5)continue;float d=acos(clamp(dot(n,uRip[i].xyz),-1.,1.))-t*.85;h+=exp(-d*d*130.)*exp(-t*.75);}
+ h+=.004*sin(uT*1.3+r.x*40.);vec3 v=toView(n);
+ // 砕ける → 渦巻き銀河になる → 地球に戻る。粒ごとに少しずつ遅れて動く
+ vec3 p=v*(1.+h*.17+a.w*.012);float q=smoothstep(0.,1.,clamp(uBoom*1.55-r.z*.55,0.,1.));
+ if(uBoom>0.){float rr=r.x<.22?pow(r.x/.22,.62)*.42:.30+pow((r.x-.22)/.78,.85)*1.55,arm=step(.5,fract(r.w*17.))*PI+rr*2.35-uSpin/(.35+rr*.75)+(fract(r.y*37.)-.5+fract(r.y*91.)-.5)*(.62+.25/(rr+.2))+fract(r.y*53.)*6.2832*smoothstep(.55,.12,rr);
+  float th=(r.w-.5)*(.05+1.0*sqrt(max(.18-rr*rr,0.)));vec3 g=vec3(cos(arm)*rr,th,sin(arm)*rr);
+  float t=uTilt.x,s=uTilt.y;g=vec3(g.x,g.y*cos(t)-g.z*sin(t),g.y*sin(t)+g.z*cos(t));g=vec3(g.x*cos(s)-g.y*sin(s),g.x*sin(s)+g.y*cos(s),g.z);
+  vec3 rd=normalize(vec3(r.y-.5,r.z-.5,r.w-.5)+v*1.1);p=mix(p,g,q)+rd*sin(q*PI)*(.25+.95*r.x);}
+ gl_Position=proj(p);float w=max(CD-p.z,.3);
+ float mu=dot(n,uSun),dy=smoothstep(-.12,.35,mu);
+ vec3 c=mix(vec3(.10,.30,.62),vec3(1.,.74,.36),dy);c=mix(c,vec3(1.,.95,.84),r.y*r.y*.55*dy);c+=vec3(1.,.55,.2)*a.w*a.w*(1.-dy)*2.;c=mix(c*.10,c,a.z);
+ vec3 hot=mix(vec3(1.,.80,.52),mix(vec3(.34,.62,1.),vec3(1.,.36,.44),step(.86,r.w)),smoothstep(.16,.5,r.x));c=mix(c,hot*(.62+.9*r.y*r.y),q);c+=vec3(1.,.9,.7)*min(h,1.)*1.6*(.3+.7*a.z);
+ float vis=mix(smoothstep(.20,.42,v.z),1.,q);
+ col=c*uA*vis*(.75+.25*sin(uT*2.+r.w*60.));gl_PointSize=clamp((1.15+r.y*1.35+h*3.+a.w+q*r.y*r.y*1.1)*uK*4.4/w,1.,18.)*uDpr*.62;}`,
+ `in vec3 col;out vec4 o;void main(){float d=length(gl_PointCoord-.5);o=vec4(col*smoothstep(.5,.12,d),1);}`);
+const pArc=prog(GEO+`layout(location=0)in vec4 a;uniform float uT,uGo,uDpr;out float b;void main(){float r=wrapL(a.x-uL0);vec3 p=place(r,a.y,a.w*(1.-uM)+.004);gl_Position=proj(p);
+ float pu=fract(uT*.32)*1.25,d=a.z-pu;b=step(a.z,uGo)*(.34+1.9*exp(-d*d*900.)+(d<0.?.9*exp(d*9.):0.));b*=mix(smoothstep(.12,.34,p.z),1.,uM);gl_PointSize=(2.6+4.*exp(-d*d*900.))*uDpr;}`,
+ `in float b;out vec4 o;uniform float uPl;uniform vec3 uAc;void main(){float d=length(gl_PointCoord-.5);o=uPl>.5?vec4(uAc,min(b*2.2,1.)*smoothstep(.5,.28,d)):vec4(vec3(1.,.86,.55)*b*smoothstep(.5,.0,d),1);}`);
+
+/* ---------- 状態 ---------- */
+const D=3.2, TAN=Math.sqrt(D*D-1);
+const S={lon:138,lat:30,k:1,mode:0,m:0,flat:0,pt:0,boom:0,boomT:-9,boomA:0,sel:null,selA:0,arcT:0,spin:false,live:0,pl:0,vx:0,vy:0,off:0,season:0,ax:[.62,-.22]};
+let W=1,H=1,dpr=1,R=1,cx=0,cy=0,maxDpr=Math.min(2,devicePixelRatio||1),T=0,rip=[],ripN=0,fly=null,mAnim=null,ov=$('ov').getContext('2d'),hintT=0;
+for(let i=0;i<5;i++)rip.push([0,1,0,-99]);
+const LIGHT=matchMedia('(prefers-color-scheme: light)'),hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const PAL={light:{uBg:'#e9eef2',uCo:'#cfdde8',uCe:'#9fb6c7',uLa:'#f7f5ef',uBd:'#8a9aa6',uHi:'#e3a33b',uAc:'#d9622b',ink:'#1f2a36'},dark:{uBg:'#0b1117',uCo:'#122333',uCe:'#2c4d66',uLa:'#33424d',uBd:'#5f7584',uHi:'#e6a540',uAc:'#f08a4b',ink:'#e3eaef'}};
+const pal=()=>LIGHT.matches?PAL.light:PAL.dark;
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(maxDpr,devicePixelRatio||1);for(const c of[$('gl'),$('ov')]){c.width=W*dpr;c.height=H*dpr}
+  const ui=$('ui').offsetHeight,top=W<760?190:20;const hh=H-ui-top;R=Math.max(90,Math.min(W*(W<760?.46:.42),hh/2*(W<760?1:.97)));cx=W/2;cy=top+hh/2}
+const F=()=>R*S.k*TAN;
+const merc=a=>Math.log(Math.tan(PI/4+clamp(a,-1.43,1.43)/2));
+const flatS=()=>{const ui=$('ui').offsetHeight;return Math.min(W*.97/(2*PI),(H-ui-(W<760?130:70))/5.3)*D/(R*TAN)};
+const flatY=()=>merc(S.lat*RAD)*smooth(clamp((S.k-1)/.8,0,1));
+function sunAt(ms){const n=ms/864e5+2440587.5-2451545,g=(357.528+.9856003*n)*RAD,l=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD,e=23.439*RAD,ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l))/RAD,dec=Math.asin(Math.sin(e)*Math.sin(l))/RAD,gm=280.46061837+360.98564736629*n;
+  return[((ra-gm)%360+540)%360-180,dec]}
+const SEASON=['今日','春分','夏至','秋分','冬至'],SD=[null,[2,20],[5,21],[8,23],[11,22]];
+function when(){const d=new Date(Date.now()+S.off*36e5);if(S.season){const[m,q]=SD[S.season];d.setMonth(m,q)}return d}
+const vec=(o,a)=>[Math.cos(a*RAD)*Math.sin(o*RAD),Math.sin(a*RAD),Math.cos(a*RAD)*Math.cos(o*RAD)];
+function toView(o,a){const l=(o-S.lon)*RAD,p=a*RAD,t=S.lat*RAD,x=Math.cos(p)*Math.sin(l),y=Math.sin(p),z=Math.cos(p)*Math.cos(l);return[x,y*Math.cos(t)-z*Math.sin(t),y*Math.sin(t)+z*Math.cos(t)]}
+function project(o,a){const f=F();
+  if(S.m>.98){const s=flatS();let r=((o-S.lon+540)%360+360)%360-180;return[cx+f*r*RAD*s/D,cy-f*(merc(a*RAD)-flatY())*s/D,1]}
+  const[x,y,z]=toView(o,a);return[cx+f*x/(D-z),cy-f*y/(D-z),z>1/D+.06?1:0]}
+function pickAt(sx,sy){const f=F(),dx=(sx-cx)/f,dy=-(sy-cy)/f;
+  if(S.m>.98){const s=flatS(),r=dx*D/s,y=dy*D/s+flatY();if(Math.abs(r)>PI||Math.abs(y)>2.65)return null;return[((S.lon+r/RAD+540)%360+360)%360-180,(2*Math.atan(Math.exp(y))-PI/2)/RAD]}
+  if(S.m>.02)return null;
+  const a=dx*dx+dy*dy+1,q=D*D-a*(D*D-1);if(q<0)return null;const t=(D-Math.sqrt(q))/a,X=dx*t,Y=dy*t,Z=D-t,c=Math.cos(S.lat*RAD),s=Math.sin(S.lat*RAD),y=Y*c+Z*s,z=-Y*s+Z*c;
+  return[((S.lon+Math.atan2(X,z)/RAD+540)%360+360)%360-180,Math.asin(clamp(y,-1,1))/RAD]}
+function countryAt(g){if(!g)return null;for(const f of bySize){const b=f.b,ow=b[0][0]>b[1][0];if(g[1]<b[0][1]||g[1]>b[1][1])continue;if(ow?(g[0]<b[0][0]&&g[0]>b[1][0]):(g[0]<b[0][0]||g[0]>b[1][0]))continue;if(d3.geoContains(f,g))return f}return null}
+
+/* ---------- 本物の雲（衛星観測・3時間ごと） ---------- */
+// 赤外画像は「冷たいほど白い」ので、寒い地方は地面まで白く写る。
+// そこで緯度ごと・陸と海ごとに明るさの分布を調べ、まわりより白い所だけを雲とみなす。
+// 静止衛星から見えない極地は、元画像が鏡写しで埋めてあるため使わない。
+let tLive=null,pLive=null;
+async function loadClouds(first){
+  try{
+    const w=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),W*dpr>1400?4096:2048);
+    const res=await fetch(`https://clouds.matteason.co.uk/images/${w}x${w/2}/clouds.jpg`,{cache:first?'default':'no-cache'});if(!res.ok)throw 0;
+    const im=await createImageBitmap(await res.blob());if(im.width!==im.height*2)throw 0;
+    const X=512,Y=256,get=src=>{const c=document.createElement('canvas');c.width=X;c.height=Y;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,X,Y);return x.getImageData(0,0,X,Y).data};
+    const v=get(im),m=get(base.c),lut=new Float32Array(Y*4);let spread=0;
+    for(let y=0;y<Y;y++){const L=[],O=[];for(let q=Math.max(0,y-7);q<=Math.min(Y-1,y+7);q+=2)for(let i=0;i<X;i+=2){const k=(q*X+i)*4;(m[k]>128?L:O).push(v[k])}
+      const lim=a=>{if(a.length<60)return null;a.sort((p,q)=>p-q);const at=t=>a[Math.floor(t*(a.length-1))]/255,lo=Math.max(.44,at(.46)),hi=Math.max(lo+.035,at(.95));spread=Math.max(spread,at(.95)-at(.05));return[lo,hi]};
+      const o=lim(O),l=lim(L)||o,oo=o||l;lut.set([...l,...oo],y*4)}
+    if(spread<.2)throw 0;                                     // 真っ白・真っ黒の画像は使わない
+    const raw=tex(im),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,1,Y,0,gl.RGBA,gl.FLOAT,lut);
+    for(const[k,q]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,q);
+    const old=tLive;tLive=bake(w,`in vec2 uv;out vec4 o;uniform sampler2D uV,uQ,uB;
+void main(){float v=texture(uV,uv).r,land=smoothstep(.15,.85,textureLod(uB,uv,log2(float(textureSize(uB,0).x)/240.)).r);vec4 q=texture(uQ,vec2(.5,uv.y));vec2 l=mix(q.ba,q.rg,land);
+ float al=abs(.5-uv.y)*180.;float mean=textureLod(uV,uv,log2(float(textureSize(uV,0).x)/48.)).r;
+ float t=clamp((v-l.x)/(l.y-l.x),0.,1.),c=mix(t,smoothstep(0.,1.,t),.5),d=smoothstep(-.5,.5,(v-mean)/max(l.y-l.x,.03)*.55);
+ c=mix(c,c*d*1.35,smoothstep(28.,48.,al));c*=1.-smoothstep(61.,67.,al);o=vec4(clamp(c,0.,1.),0,0,1);}`.replace('uniform sampler2D uV,uQ,uB;','uniform sampler2D uV,uB;uniform sampler2D uQ;'),
+      u=>{use(0,raw);use(1,t);use(2,tBase);gl.uniform1i(u.uV,0);gl.uniform1i(u.uQ,1);gl.uniform1i(u.uB,2)});
+    gl.deleteTexture(raw);gl.deleteTexture(t);if(old)gl.deleteTexture(old);im.close&&im.close();
+    $('realCloud').hidden=false;$('fakeCloud').hidden=true;
+  }catch(e){/* 読めないときは、計算で描いた雲のまま */}
+  cloudAsked=true}
+let cloudAsked=false;
+function cloudNote(){$('cloud').textContent=S.mode||!cloudAsked?'':tLive?(S.off||S.season?'雲：最新の観測のまま':'雲：衛星の観測'):'雲：計算で描いた模様'}
+
+/* ---------- できごと ---------- */
+function ripple(g){const v=vec(g[0],g[1]);rip[ripN++%5]=[...v,T]}
+function boom(){if(T-S.boomT<1.2)return;S.boomA=1;S.boomT=T;S.ax=[.62,(Math.random()-.5)*.9]}
+const appa=f=>1/Math.cos(f.c[1]*RAD)**2;
+function mapRatio(f){ // メルカトル図での面積 ÷ 実際の面積（赤道の縮尺をそろえる）
+  if(f.ratio)return f.ratio;const p=d3.geoPath(d3.geoMercator().scale(1000).translate([0,0]).precision(.1).clipExtent([[-3142,-3142],[3142,3142]]));return f.ratio=p.area(f)/1e6/(f.km2/KM/KM)}
+function choose(f,go){S.sel=f;S.selA=0;const{x,c,path,w}=picked;x.fillStyle='#000';x.fillRect(0,0,w,w/2);if(f){x.fillStyle='#f00';x.beginPath();path(f);x.fill()}
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tSel);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
+  vArc=null;if(f&&f.d>250){const it=d3.geoInterpolate(TOKYO,f.c),a=[],h=.05+.34*(f.d/20015);for(let i=0;i<ARC;i++){const t=i/(ARC-1),p=it(t);a.push(p[0]*RAD,p[1]*RAD,t,Math.sin(t*PI)*h)}vArc=vao([[new Float32Array(a),4]]);S.arcT=T}
+  if(f&&S.mode===1)ripple(f.c);if(f&&go)flyTo(f.c,clamp(.42/f.r,1,5.5));card()}
+let cardKey='';
+function card(){const f=S.sel;$('card').hidden=!f;if(!f){cardKey='';return}
+  const s=sunAt(when()),v=vec(...f.c),u=vec(...s),el=Math.asin(clamp(v[0]*u[0]+v[1]*u[1]+v[2]*u[2],-1,1))/RAD;
+  const st=el>6?'昼':el>-.8?'日の出か日の入りのころ':el>-18?'薄明':'夜';
+  const out=[];const num=n=>Math.round(n).toLocaleString('ja-JP');
+  if(f.id==='JPN')out.push(['面積は約',num(f.km2/1e4)+'万km²']);else out.push(['東京から約',num(Math.round(f.d/10)*10)+'km']);
+  if(S.mode===3){if(f.id!=='JPN')out.push(['面積は約',f.km2>=1e4?num(f.km2/1e4)+'万km²':num(f.km2)+'km²'])}
+  else if(S.mode===2){const r=mapRatio(f);out.push(['平らな地図では実際の',f.id==='ATA'?'何十倍もの大きさ':'約'+(r<10?r.toFixed(1):num(r))+'倍の大きさ'])}
+  else{out.push([S.off||S.season?'この時刻は':'いまは',st]);out.push(['太陽の高さ',Math.round(el)+'度'])}
+  const key=f.id+JSON.stringify(out);if(key===cardKey)return;cardKey=key;$('cName').textContent=f.ja;
+  $('cBody').replaceChildren(...out.flatMap(([a,b],i)=>{const e=document.createElement('b');e.textContent=b;return[...(i?[document.createElement('br')]:[]),a+' ',e]}))}
+function flyTo(c,k,ms=1500){S.vx=S.vy=0;let dl=((c[0]-S.lon+540)%360+360)%360-180;const a=[S.lon,S.lat,S.k],b=[S.lon+dl,clamp(c[1],-85,85),k];const far=Math.hypot(dl,b[1]-a[1])/180;
+  if(calm){[S.lon,S.lat,S.k]=b;return}fly={a,b,t0:T,d:(ms/1000)*(.7+far),dip:far*.45}}
+function morphTo(v,d=2.6){mAnim=calm?(S.m=v,null):{a:S.m,b:v,t0:T,d}}
+const HINT=['ドラッグで回す。国を押すと、東京からの航路が伸びます','','輪は、地球の上ではどれも同じ大きさです','拡大すると国名、押すと面積と距離が出ます'];
+function setMode(m){S.mode=m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));document.body.classList.toggle('map',m===3);['A','B','C','D'].forEach((c,i)=>$('ctl'+c).hidden=i!==m);
+  $('hint').textContent=HINT[m];$('hint').hidden=!HINT[m];if(m===1&&!calm){S.boomA=1;S.boomT=T-2.6}
+  if(m===2){flyTo([S.lon,10],1,900);setTimeout(()=>S.mode===2&&morphTo(1),calm?0:900)}else if(S.m>0)morphTo(0,1.6);resize();card()}
+
+/* ---------- 操作 ---------- */
+const cv=$('gl'),pts=new Map();let last=null,lt=0,pin=null,moved=0,hovQ=null;
+const stopFly=()=>{fly=null};
+const perPx=()=>{const f=F(),s=(D-1)/f,q=D/(f*flatS());return mix(s,q,smooth(S.m))/RAD};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);stopFly();S.vx=S.vy=0;moved=0;last=[e.clientX,e.clientY];lt=performance.now();cv.classList.add('drag');$('tip').hidden=true;
+  if(pts.size===2){const[a,b]=[...pts.values()];pin={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:S.k};moved=99}});
+cv.addEventListener('pointermove',e=>{const x=e.clientX,y=e.clientY;
+  if(!pts.has(e.pointerId)){if(e.pointerType==='mouse')hovQ=[x,y];return}
+  pts.set(e.pointerId,[x,y]);if(pts.size===2&&pin){const[a,b]=[...pts.values()];S.k=clampK(pin.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pin.d);return}if(pts.size>1)return;
+  const dx=x-last[0],dy=y-last[1],now=performance.now(),dt=Math.max(4,now-lt),q=perPx();moved+=Math.abs(dx)+Math.abs(dy);
+  S.lon-=dx*q/Math.max(.35,Math.cos(S.lat*RAD*(1-S.m)));S.lat=clamp(S.lat+dy*q,-85,85);S.vx=mix(S.vx,dx/dt*1000,.5);S.vy=mix(S.vy,dy/dt*1000,.5);last=[x,y];lt=now});
+function up(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size===1){last=[...pts.values()][0];lt=performance.now()}if(pts.size<2)pin=null;if(pts.size)return;cv.classList.remove('drag');
+  if(e.type==='pointercancel'){S.vx=S.vy=0;return}
+  if(moved<7){S.vx=S.vy=0;const g=pickAt(e.clientX,e.clientY);if(g&&S.mode===1)ripple(g);const f=countryAt(g);choose(f)}
+  else{const lim=Math.min(1,2200/Math.max(1,Math.hypot(S.vx,S.vy)));if(performance.now()-lt>90||calm)S.vx=S.vy=0;else{S.vx*=lim;S.vy*=lim*(lim<1?.4:1)}}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{hovQ=null;$('tip').hidden=true});
+const clampK=k=>clamp(k,.55,9);
+cv.addEventListener('wheel',e=>{e.preventDefault();stopFly();S.k=clampK(S.k*Math.exp(-e.deltaY*(e.deltaMode?.03:.0014)))},{passive:false});
+cv.addEventListener('keydown',e=>{const s=12/S.k,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[e.key];if(m){e.preventDefault();flyTo([S.lon+m[0],S.lat+m[1]],S.k,400)}else if(e.key==='+'||e.key===';')S.k=clampK(S.k*1.2);else if(e.key==='-')S.k=clampK(S.k/1.2)});
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.m)));
+const JP=feats.find(f=>f.id==='JPN');
+$('home').addEventListener('click',()=>{choose(JP);flyTo([138,36.5],S.m>.5?3:3.4)});
+$('spin').addEventListener('click',()=>{S.spin=!S.spin;$('spin').setAttribute('aria-pressed',S.spin)});
+$('time').addEventListener('input',e=>{S.off=Math.abs(+e.target.value)<.2?0:+e.target.value;$('tLab').textContent=S.off?(S.off>0?'＋':'－')+Math.abs(S.off).toFixed(1)+'時間':'いま'});
+$('season').addEventListener('click',()=>{S.season=(S.season+1)%5;$('season').textContent='季節：'+SEASON[S.season]});
+$('dawn').addEventListener('click',()=>{const s=sunAt(when());choose(null);flyTo([s[0]+180+19,clamp(-s[1]*.6,-20,20)],1.12,2300)});
+$('shatter').addEventListener('click',boom);
+$('wave').addEventListener('click',()=>{ripple([S.lon,S.lat])});
+$('morph').addEventListener('input',e=>{mAnim=null;S.m=+e.target.value});
+$('fit').addEventListener('click',()=>flyTo([S.lon,S.lat],1,900));
+$('ask').addEventListener('click',()=>{const h=$('info').hidden;$('info').hidden=!h;$('ask').setAttribute('aria-expanded',h)});
+function find(){const v=$('q').value.trim();if(!v)return;const l=v.toLowerCase();const f=feats.find(f=>f.ja===v||f.en.toLowerCase()===l)||bySize.find(f=>f.ja.includes(v)||f.en.toLowerCase().includes(l));
+  if(f){choose(f,true);$('q').blur()}else{$('hint').hidden=false;$('hint').textContent='「'+v+'」は見つかりませんでした。別の書き方でさがしてみてください'}}
+$('q').addEventListener('change',find);$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)find()});$('q').addEventListener('focus',()=>$('q').select());
+addEventListener('resize',resize);
+
+/* ---------- 毎フレーム ---------- */
+function geoU(P,sun){const u=P.u;gl.useProgram(P.p);gl.uniform1f(u.uL0,((S.lon+180)%360+360)%360*RAD-PI);gl.uniform1f(u.uP0,S.lat*RAD);gl.uniform1f(u.uM,S.m);gl.uniform1f(u.uS,flatScale);gl.uniform1f(u.uYo,flatYo);gl.uniform1f(u.uF,F());if(u.uFs)gl.uniform1f(u.uFs,R*TAN*Math.max(S.k,.8));gl.uniform2f(u.uC,cx,cy);gl.uniform2f(u.uRes,W,H);if(u.uSun)gl.uniform3fv(u.uSun,sun);if(u.uPl)gl.uniform1f(u.uPl,S.pl);if(u.uGr)gl.uniform1f(u.uGr,LIGHT.matches?1:0);const P0=pal();for(const k in P0)if(u[k])gl.uniform3fv(u[k],hex(P0[k]));if(u.uT)gl.uniform1f(u.uT,T);if(u.uDpr)gl.uniform1f(u.uDpr,dpr);return u}
+let flatScale=1,flatYo=0,prev=0,slow=0,fc=0,uiT=0;
+const fmt=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
+function step(dt){
+  if(fly){const t=clamp((T-fly.t0)/fly.d,0,1),e=smooth(smooth(t));S.lon=mix(fly.a[0],fly.b[0],e);S.lat=mix(fly.a[1],fly.b[1],e);S.k=Math.exp(mix(Math.log(fly.a[2]),Math.log(fly.b[2]),e))*(1-fly.dip*Math.sin(PI*e)*.6);if(t>=1)fly=null}
+  else if(!pts.size){const q=perPx();S.lon-=S.vx*dt*q/Math.max(.35,Math.cos(S.lat*RAD*(1-S.m)));S.lat=clamp(S.lat+S.vy*dt*q,-85,85);const d=Math.exp(-dt*1.9);S.vx*=d;S.vy*=d;if(S.spin)S.lon-=dt*7}
+  if(mAnim){const t=clamp((T-mAnim.t0)/mAnim.d,0,1);S.m=mix(mAnim.a,mAnim.b,t*t*t*(t*(t*6-15)+10));$('morph').value=S.m;if(t>=1)mAnim=null}
+  const ap=(v,t,r)=>v+(t-v)*(1-Math.exp(-dt*r));S.flat=ap(S.flat,S.mode===2?1:0,4);S.pt=ap(S.pt,S.mode===1?1:0,4);S.pl=ap(S.pl,S.mode===3?1:0,6);if(S.pl>.995)S.pl=1;if(S.pl<.005)S.pl=0;S.selA=ap(S.selA,S.sel?1:0,3);S.live=tLive?Math.min(1,S.live+dt/2):0;
+  const b=T-S.boomT;S.boom=b<0||b>8?0:S.boomA*(b<1.1?1-Math.pow(1-b/1.1,3):1-smooth(clamp((b-3.4)/3,0,1)));if(S.boom<.0008)S.boom=0;
 }
 function draw(){
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  proj.translate([W/2,H/2]).scale(Math.max(R,20)*scaleK).rotate(rot);
-  const s=proj.scale();
-  // ocean
-  const g=ctx.createRadialGradient(W/2-s*.3,H/2-s*.35,s*.1,W/2,H/2,s);
-  g.addColorStop(0,C['--ocean']);g.addColorStop(1,C['--ocean-edge']);
-  ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=g;ctx.fill();
-  // graticule
-  ctx.beginPath();path(grat);ctx.strokeStyle=C['--grid'];ctx.lineWidth=.7;ctx.stroke();
-  // land
-  ctx.beginPath();path(land);ctx.fillStyle=C['--land'];ctx.fill();
-  if(hov&&hov!==sel){ctx.beginPath();path(hov);ctx.globalAlpha=.45;ctx.fillStyle=C['--land-hi'];ctx.fill();ctx.globalAlpha=1}
-  if(sel){ctx.beginPath();path(sel);ctx.fillStyle=C['--land-hi'];ctx.fill()}
-  ctx.beginPath();path(mesh);ctx.strokeStyle=C['--border'];ctx.lineWidth=.5;ctx.stroke();
-  // equator, tropics, polar circles
-  special.forEach((lat,i)=>{ctx.beginPath();path({type:'LineString',coordinates:d3.range(-180,181,2).map(l=>[l,lat])});
-    ctx.setLineDash(i?[4,4]:[]);ctx.strokeStyle=C['--accent'];ctx.globalAlpha=i?.45:.7;ctx.lineWidth=1;ctx.stroke()});
-  ctx.setLineDash([]);ctx.globalAlpha=1;
-  ctx.beginPath();path({type:'Sphere'});ctx.strokeStyle=C['--border'];ctx.lineWidth=1;ctx.stroke();
-  drawLabels();
-  document.getElementById('rCen').textContent=fmt([-rot[0],-rot[1]]);
-  document.getElementById('rZoom').textContent=scaleK.toFixed(1)+'×';
+  const s=sunAt(when()),sun=vec(...s);flatScale=flatS();flatYo=flatY();
+  gl.viewport(0,0,W*dpr,H*dpr);gl.depthMask(true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+  let u=geoU(pSky,sun);gl.uniform1f(u.uFlat,S.flat);gl.uniform1f(u.uB,S.pt);gl.uniform1f(u.uBoom,S.boom);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  if(S.m<.98){geoU(pStar,sun);gl.bindVertexArray(vStar);gl.drawArrays(gl.POINTS,0,2600)}
+  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  if(S.pt<.6||S.boom<.02){u=geoU(pEarth,sun);use(0,tBase);use(1,tLand);use(2,tCloud);use(3,tSel);use(4,tLive||tCloud);gl.uniform1i(u.uCv,4);gl.uniform1f(u.uLive,S.live);gl.uniform1i(u.uB,0);gl.uniform1i(u.uLd,1);gl.uniform1i(u.uCl,2);gl.uniform1i(u.uSl,3);gl.uniform1f(u.uFlat,S.flat);gl.uniform1f(u.uPt,S.pt);gl.uniform1f(u.uSelA,S.selA);gl.bindVertexArray(vGrid);gl.drawElements(gl.TRIANGLES,gi.length,gl.UNSIGNED_SHORT,0)}
+  gl.enable(gl.BLEND);gl.depthMask(false);
+  const la=(mix(clamp((S.k-1.1)*.35,.03,.30),.30,S.flat))*(1-S.pt)*(1-S.pl);
+  if(la>.02){u=geoU(pLine,sun);gl.uniform1f(u.uUp,.0012);gl.uniform4f(u.uCol,.85,.92,1,la);gl.bindVertexArray(lines.v);gl.drawArrays(gl.LINES,0,lines.n)}
+  if(S.pl>.5){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);const c0=cx;for(const o of dpr>1.4?[-.25,.25]:[0]){cx=c0+o;u=geoU(pLine,sun);gl.uniform1f(u.uUp,.0012);gl.uniform4f(u.uCol,...hex(pal().uBd),(S.pl-.5)*2*(o?.6:.9));for(const l of[lines,coast]){gl.bindVertexArray(l.v);gl.drawArrays(gl.LINES,0,l.n)}}cx=c0}
+  if(S.pt>.02){gl.disable(gl.DEPTH_TEST);u=geoU(pPart,sun);gl.uniform1f(u.uBoom,S.boom);gl.uniform1f(u.uA,S.pt*.72);gl.uniform1f(u.uK,Math.pow(S.k,.75)*clamp(R/330,.6,1.25));gl.uniform1f(u.uSpin,(T-S.boomT)*.55);gl.uniform2f(u.uTilt,S.ax[0],S.ax[1]);gl.uniform4fv(u['uRip[0]'],new Float32Array(rip.flat()));gl.bindVertexArray(vPart);gl.drawArrays(gl.POINTS,0,nPart)}
+  if(vArc){gl.disable(gl.DEPTH_TEST);u=geoU(pArc,sun);gl.uniform1f(u.uGo,clamp((T-S.arcT-.2)/1.3,0,1));gl.bindVertexArray(vArc);gl.drawArrays(gl.POINTS,0,ARC)}
+  gl.depthMask(true);labels()}
+function labels(){ov.setTransform(dpr,0,0,dpr,0,0);ov.clearRect(0,0,W,H);if(S.m>.02&&S.m<.98||S.boom>.1)return;const al=S.m>.5?1:clamp((S.k-1.5)*2.5,0,1);if(al<=0)return;
+  const f=F()*(S.m>.5?flatScale/D:1/(D-1)),boxes=[...document.querySelectorAll('header>*,#card:not([hidden]),#ui>*')].map(e=>{const q=e.getBoundingClientRect();return[q.left,q.top,q.right,q.bottom]}),fs=Math.round(clamp(10+S.k,12,16));ov.font='700 '+fs+'px "Zen Kaku Gothic New","Hiragino Sans",sans-serif';ov.textAlign='center';ov.textBaseline='middle';ov.lineJoin='round';let n=0;
+  for(const c of bySize){if(n>70)break;const px=c.r*f*(S.m>.5?1/Math.cos(clamp(c.c[1],-75,75)*RAD):1);if(px<(S.m>.5?17:13)&&c!==S.sel)continue;const p=project(c.c[0],c.c[1]);if(!p[2]||p[0]<0||p[0]>W||p[1]<60||p[1]>H)continue;
+    const w=ov.measureText(c.ja).width+10,h=fs+6,b=[p[0]-w/2,p[1]-h/2,p[0]+w/2,p[1]+h/2];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);n++;
+    ov.globalAlpha=al*.85;ov.lineWidth=3.5;ov.strokeStyle=S.pl>.5?pal().uLa:'#000';ov.strokeText(c.ja,p[0],p[1]);ov.globalAlpha=al;ov.fillStyle=S.pl>.5?pal().ink:'#fff';ov.fillText(c.ja,p[0],p[1])}ov.globalAlpha=1}
+function frame(ms){const real=(ms-prev)/1000,dt=Math.min(.05,real||.016);prev=ms;T+=dt;
+  if(hovQ&&!pts.size){const f=S.boom?null:countryAt(pickAt(...hovQ)),t=$('tip');t.hidden=!f;if(f){t.textContent=f.ja;t.style.left=Math.min(hovQ[0],W-150)+'px';t.style.top=hovQ[1]+'px'}hovQ=null}
+  step(dt);draw();
+  if(T-uiT>(S.mode===3?.08:.25)){uiT=T;
+    if(S.mode===3){const lo=((S.lon+540)%360+360)%360-180;$('clock').textContent=(S.lat<0?'南緯':'北緯')+Math.abs(S.lat).toFixed(1)+'° '+(lo<0?'西経':'東経')+Math.abs(lo).toFixed(1)+'°';$('cloud').textContent='倍率 '+S.k.toFixed(1)+'倍'}
+    else{$('clock').textContent=fmt.format(when());cloudNote()}card()}
+  if(!$('load').hidden){$('load').hidden=true}
+  if(real<.3&&T>4){fc++;slow+=real;if(fc===60){if(slow/60>.026&&maxDpr>1){maxDpr=Math.max(1,maxDpr-.35);resize()}fc=0;slow=0}}   // 重い端末では解像度を下げる
+  requestAnimationFrame(frame)}
+window.globe={S,setMode,choose,flyTo,morphTo,boom,ripple,feats,sunAt,mapRatio,pickAt,project,countryAt,resize,when,loadClouds,
+  set(m){mAnim=null;S.m=m},still(t){T=t;step(0);draw()}};
+setMode(0);resize();
+if(!calm){S.lon=138+150;S.k=.12;S.lat=-12;fly={a:[288,-12,.12],b:[138,30,1],t0:.3,d:3.6,dip:0}}
+document.fonts&&document.fonts.ready.then(resize);
+loadClouds(true);setInterval(()=>{if(!document.hidden)loadClouds(false)},36e5);
+requestAnimationFrame(frame);
 }
-// country names appear from 1.6x; larger countries first, overlapping labels skipped
-function drawLabels(){
-  if(scaleK<1.6)return;
-  const center=[-rot[0],-rot[1]],boxes=[];
-  const fs=Math.round(Math.min(15,9+scaleK*.9));
-  ctx.font='700 '+fs+'px '+cssVar('--f-display');ctx.textAlign='center';ctx.textBaseline='middle';
-  const cand=[];
-  for(const f of feats){
-    if(d3.geoDistance(f.center,center)>Math.PI/2*0.92)continue;
-    const a=path.area(f);if(a<700)continue;
-    const p=proj(f.center);if(!p)continue;cand.push([a,f,p]);
-  }
-  cand.sort((x,y)=>y[0]-x[0]);
-  for(const[,f,p]of cand){
-    const w=ctx.measureText(f.ja).width+6,h=fs+4,b=[p[0]-w/2,p[1]-h/2,p[0]+w/2,p[1]+h/2];
-    if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;
-    boxes.push(b);
-    ctx.lineWidth=3;ctx.strokeStyle=C['--land'];ctx.globalAlpha=.9;ctx.strokeText(f.ja,p[0],p[1]);
-    ctx.globalAlpha=1;ctx.fillStyle=C['--fg'];ctx.fillText(f.ja,p[0],p[1]);
-  }
-}
-function fmt(ll){if(!ll)return'—';let[lo,la]=ll;lo=((lo+540)%360)-180;
-  return Math.abs(la).toFixed(1)+'°'+(la>=0?'N':'S')+'  '+Math.abs(lo).toFixed(1)+'°'+(lo>=0?'E':'W')}
-function pick(x,y){const ll=proj.invert([x,y]);if(!ll)return[null,null];
-  // invert returns a point even outside the disc; check it is on the visible hemisphere
-  const p=proj(ll);if(!p||Math.hypot(p[0]-x,p[1]-y)>1)return[null,null];
-  if(d3.geoDistance(ll,[-rot[0],-rot[1]])>Math.PI/2)return[null,null];
-  return[ll,feats.find(f=>d3.geoContains(f,ll))||null]}
-function showSel(f){
-  sel=f;document.getElementById('rName').textContent=f?f.ja:'—';
-  document.getElementById('rEn').textContent=f?f.en:'国をクリックすると詳細を表示';
-  document.getElementById('rArea').textContent=f?Math.round(f.areaKm2).toLocaleString('ja-JP')+' km²':'—';draw()}
-function flyTo(ll,k){
-  stopSpin();cancelAnimationFrame(anim);vel=[0,0];
-  const from=rot.slice(),to=[-ll[0],-ll[1],0];
-  while(to[0]-from[0]>180)to[0]-=360;while(to[0]-from[0]<-180)to[0]+=360;
-  const fromK=scaleK,toK=k||scaleK;const ir=d3.interpolate(from,to),t0=performance.now(),dur=1100;
-  (function step(now){const t=Math.min(1,(now-t0)/dur),e=d3.easeCubicInOut(t);rot=ir(e);scaleK=fromK+(toK-fromK)*e;draw();if(t<1)anim=requestAnimationFrame(step)})(t0);
-}
-
-// pointer drag with inertia + pinch zoom
-const pts=new Map();let last=null,lastT=0,pinch0=null,moved=0;
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);
-  cancelAnimationFrame(anim);vel=[0,0];moved=0;last=[e.offsetX,e.offsetY];lastT=performance.now();canvas.classList.add('dragging');
-  if(pts.size===2){const[a,b]=[...pts.values()];pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:scaleK};moved=99}});// ピンチした後はタップ扱いにしない
-canvas.addEventListener('pointermove',e=>{
-  const x=e.offsetX,y=e.offsetY;
-  if(pts.has(e.pointerId)){pts.set(e.pointerId,[x,y]);
-    if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];scaleK=clampK(pinch0.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0.d);draw();return}
-    const dx=x-last[0],dy=y-last[1];moved+=Math.abs(dx)+Math.abs(dy);
-    const k=75/(proj.scale());// degrees per pixel
-    rot[0]+=dx*k;rot[1]=Math.max(-90,Math.min(90,rot[1]-dy*k));
-    const now=performance.now(),dt=Math.max(1,now-lastT);vel=[dx*k/dt*16,-dy*k/dt*16];last=[x,y];lastT=now;tip.hidden=true;draw();return}
-  if(e.pointerType==='mouse'){const[ll,f]=pick(x,y);document.getElementById('rCur').textContent=fmt(ll);
-    if(f!==hov){hov=f;draw()}
-    if(f){tip.hidden=false;tip.textContent=f.ja;tip.style.left=x+'px';tip.style.top=y+'px'}else tip.hidden=true}
-});
-function end(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch0=null;
-  if(pts.size===1){last=[...pts.values()][0];lastT=performance.now()}// 残った指の位置から回し始める（飛ばない）
-  if(pts.size===0){canvas.classList.remove('dragging');
-    if(moved<(e.pointerType==='mouse'?5:12)){const[,f]=pick(e.offsetX,e.offsetY);showSel(f)}
-    else if(performance.now()-lastT<80&&!matchMedia('(prefers-reduced-motion: reduce)').matches)coast()}}
-canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
-canvas.addEventListener('pointerleave',()=>{if(!pts.size){tip.hidden=true;if(hov){hov=null;draw()}}});
-function coast(){(function step(){vel=[vel[0]*.94,vel[1]*.94];rot[0]+=vel[0];rot[1]=Math.max(-90,Math.min(90,rot[1]+vel[1]));draw();
-  if(Math.abs(vel[0])+Math.abs(vel[1])>.02)anim=requestAnimationFrame(step)})()}
-function clampK(k){return Math.max(.6,Math.min(12,k))}
-canvas.addEventListener('wheel',e=>{e.preventDefault();scaleK=clampK(scaleK*Math.exp(-e.deltaY*.0015));draw()},{passive:false});
-
-// auto spin: the surface moves eastward (left → right), matching Earth's real rotation
-let spinRaf=null,spinT=0;
-function spinLoop(t){if(!spin)return;const dt=spinT?Math.min(50,t-spinT):16;spinT=t;rot[0]+=dt*.006;draw();spinRaf=requestAnimationFrame(spinLoop)}
-function stopSpin(){spin=false;spinT=0;cancelAnimationFrame(spinRaf);document.getElementById('spin').setAttribute('aria-pressed','false')}
-document.getElementById('spin').addEventListener('click',e=>{if(spin){stopSpin();return}
-  spin=true;e.currentTarget.setAttribute('aria-pressed','true');cancelAnimationFrame(anim);spinRaf=requestAnimationFrame(spinLoop)});
-document.getElementById('home').addEventListener('click',()=>{const j=feats.find(f=>f.id==='JPN');showSel(j);flyTo([138,36],2.6)});
-document.getElementById('reset').addEventListener('click',()=>flyTo([-rot[0],-rot[1]],1));
-const q=document.getElementById('q');
-let goV='',goT=0;
-function go(){const v=q.value.trim();if(!v)return;
-  if(v===goV&&performance.now()-goT<500)return;goV=v;goT=performance.now();// Enterでchangeとkeydownが両方来ても1回だけ
-  const f=feats.find(f=>f.ja===v||f.en.toLowerCase()===v.toLowerCase())||feats.find(f=>f.ja.includes(v)||f.en.toLowerCase().includes(v.toLowerCase()));
-  if(f){showSel(f);const a=f.areaKm2;flyTo(f.center,Math.max(1,Math.min(8,4.2-Math.log10(a)*.45+1.5)))}}
-q.addEventListener('change',go);q.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
-
-window.addEventListener('resize',resize);resize();
-})();
 </script>
-
+</body>
 </html>
