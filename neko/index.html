@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1b1714">
 <link rel="icon" href="data:,">
 <title>猫の部屋｜会社員のAI実験室</title>
-<meta name="description" content="猫が気ままに過ごす部屋を、ただ眺めるだけのアプリ。窓の外とBGMは今の時刻と天気に合わせて移り変わり、ときどきゴロゴロと喉が鳴ります。">
+<meta name="description" content="猫が気ままに過ごす部屋を眺めるアプリ。歩いたり、毛づくろいしたり、丸まって眠ったり。なでる、猫じゃらしで遊ぶこともでき、猫は三毛やシャムなど5種類。窓の外とBGMは今の時刻と天気に合わせて移り変わります。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="猫の部屋｜会社員のAI実験室">
 <meta property="og:description" content="猫とのんびり、ぼーっとしよう。猫が気ままに過ごす部屋を眺めるだけのアプリです。">
@@ -27,7 +27,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#1b1714;color:#f3ebe0;
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:24px;z-index:5;transition:opacity 1.2s ease;background:rgba(27,23,20,.62)}
 .layer.hide{opacity:0;pointer-events:none}
@@ -42,13 +42,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   transition:transform .45s ease;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #panel.show{transform:translate(-50%,0)}
 .row{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:14px;color:#d6c9b8}
-.row label,.row .lb{min-width:64px}
+.row label,.row .lb{min-width:52px}
 .row input[type=range]{flex:1;accent-color:#e9a56a;height:28px}
 .row output{min-width:34px;text-align:right;color:#f3ebe0;font-variant-numeric:tabular-nums}
 .seg{display:flex;flex:1;border:1px solid rgba(255,230,200,.22);border-radius:10px;overflow:hidden}
 .seg button{flex:1;background:none;border:0;color:#d6c9b8;font-size:13px;padding:9px 0;cursor:pointer}
+.seg[data-k=coat] button{font-size:12px;padding:10px 3px;letter-spacing:-.06em;min-width:0;flex:1 1 auto;white-space:nowrap}
 .seg button[aria-pressed=true]{background:rgba(233,165,106,.24);color:#fff0dc}
-.wx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px 0 14px 76px;font-size:11px;color:#a99c8b}
+.wx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px 0 14px 64px;font-size:11px;color:#a99c8b}
 .wx button{background:none;border:1px solid rgba(255,230,200,.22);border-radius:8px;color:#d6c9b8;font-size:11px;padding:5px 8px;white-space:nowrap;cursor:pointer}
 .foot{display:flex;justify-content:flex-end;font-size:12px;margin-top:4px}
 .foot a{color:#c9bcab;text-decoration:none}
@@ -61,7 +62,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <h1>猫の部屋</h1>
   <p>猫とのんびり、ぼーっとしよう。</p>
   <button class="enter" id="enterBtn" type="button">そっと入る</button>
-  <p class="small">音が出ます。iPhoneはマナーモードだと音が出ないことがあります。<br>画面をタップすると、天気や時間帯を変えられます。</p>
+  <p class="small">音が出ます。iPhoneはマナーモードだと音が出ないことがあります。<br>画面をタップすると、天気・時間帯・猫の種類を変えられます。</p>
 </div>
 
 <div id="panel" aria-hidden="true">
@@ -74,6 +75,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <div class="row"><span class="lb">時間帯</span><div class="seg" data-k="time">
     <button type="button" data-v="now">いま</button><button type="button" data-v="day">昼</button><button type="button" data-v="eve">夕方</button><button type="button" data-v="night">夜</button>
   </div></div>
+  <div class="row"><span class="lb">猫</span><div class="seg" data-k="coat">
+    <button type="button" data-v="kiji">キジトラ</button><button type="button" data-v="hachi">ハチワレ</button><button type="button" data-v="mike">三毛</button><button type="button" data-v="ame">アメショー</button><button type="button" data-v="siam">シャム</button>
+  </div></div>
   <div class="foot"><a href="../tools.html">道具箱へ戻る</a></div>
 </div>
 
@@ -84,7 +88,7 @@ var cv=document.getElementById('c'),x=cv.getContext('2d');
 var W=0,H=0,DPR=1,U=1,FY=0,L={},SX=0,SW=0;
 
 /* ---------- 設定（この端末だけに覚えておく） ---------- */
-var S={v2:1,vol:50,bgm:50,weather:'real',time:'now',coat:'tora',loc:null};
+var S={v2:1,vol:50,bgm:50,weather:'real',time:'now',coat:'kiji',loc:null};
 try{var sv=JSON.parse(localStorage.getItem('neko-room')||'{}');if(!sv.v2){delete sv.vol;sv.v2=1;}for(var k in sv)if(k in S)S[k]=sv[k];}catch(e){}
 /* 音量：つまみの真ん中（50）で、これまでの5〜10くらいの大きさ。小さい側を細かく調整できるようにカーブをつける */
 function volGain(){return 0.25*Math.pow(S.vol/100,1.5);}
@@ -162,15 +166,15 @@ window.addEventListener('resize',resize);
 /* ---------- 時間帯と天気 ---------- */
 /* 時刻ごとの空と部屋の明るさ。間は直線でつなぐ */
 var KEY=[
-  {h:0, top:[12,18,40],bot:[30,40,70],dark:0.55,sun:0,lamp:1},
-  {h:5, top:[30,40,80],bot:[90,80,110],dark:0.5,sun:0,lamp:1},
-  {h:6.5,top:[120,160,210],bot:[245,205,170],dark:0.2,sun:0.5,lamp:0},
-  {h:9, top:[110,170,225],bot:[200,225,240],dark:0.05,sun:0.9,lamp:0},
-  {h:15,top:[110,170,225],bot:[205,228,242],dark:0.05,sun:0.9,lamp:0},
-  {h:17,top:[95,105,170],bot:[245,165,100],dark:0.18,sun:1,lamp:0.3},
-  {h:18.5,top:[40,45,95],bot:[150,90,110],dark:0.42,sun:0.2,lamp:1},
-  {h:20,top:[12,18,40],bot:[30,40,70],dark:0.55,sun:0,lamp:1},
-  {h:24,top:[12,18,40],bot:[30,40,70],dark:0.55,sun:0,lamp:1}];
+  {h:0,   top:[10,15,38],   bot:[34,44,78],   dark:0.55,sun:0,  lamp:1,  amb:[.17,.19,.34],ex:[.17,.2,.36], cl:[62,72,106],  cs:[24,30,54]},
+  {h:5,   top:[26,36,78],   bot:[84,78,112],  dark:0.5, sun:0,  lamp:1,  amb:[.24,.25,.4], ex:[.3,.32,.5],  cl:[110,104,140],cs:[48,52,88]},
+  {h:6.5, top:[112,152,206],bot:[250,208,170],dark:0.2, sun:0.5,lamp:0,  amb:[.68,.61,.6],ex:[.92,.8,.74], cl:[255,220,190],cs:[150,140,172]},
+  {h:9,   top:[92,156,218], bot:[202,228,243],dark:0.05,sun:0.9,lamp:0,  amb:[.85,.85,.85],ex:[1,1,1],      cl:[255,255,255],cs:[168,186,210]},
+  {h:15,  top:[92,156,218], bot:[208,230,243],dark:0.05,sun:0.9,lamp:0,  amb:[.85,.84,.81],ex:[1,.99,.96],  cl:[255,253,248],cs:[170,184,206]},
+  {h:17,  top:[86,98,166],  bot:[250,172,108],dark:0.18,sun:1,  lamp:0.3,amb:[.62,.53,.51], ex:[.88,.66,.58],cl:[255,198,152],cs:[134,104,142]},
+  {h:18.5,top:[34,40,92],   bot:[150,92,114], dark:0.42,sun:0.1,lamp:1,  amb:[.32,.29,.42],ex:[.4,.36,.54], cl:[166,112,136],cs:[62,56,98]},
+  {h:20,  top:[10,15,38],   bot:[34,44,78],   dark:0.55,sun:0,  lamp:1,  amb:[.17,.19,.34],ex:[.17,.2,.36], cl:[62,72,106],  cs:[24,30,54]},
+  {h:24,  top:[10,15,38],   bot:[34,44,78],   dark:0.55,sun:0,  lamp:1,  amb:[.17,.19,.34],ex:[.17,.2,.36], cl:[62,72,106],  cs:[24,30,54]}];
 function hourNow(){
   if(S.time==='day')return 13;if(S.time==='eve')return 17.2;if(S.time==='night')return 22;
   var d=new Date();return d.getHours()+d.getMinutes()/60;
@@ -181,8 +185,8 @@ function calcSky(h){
   var a=KEY[i],b=KEY[i+1],f=(h-a.h)/(b.h-a.h);
   function m(p,q){return p+(q-p)*f;}
   function mc(p,q){return [m(p[0],q[0]),m(p[1],q[1]),m(p[2],q[2])];}
-  sky={top:mc(a.top,b.top),bot:mc(a.bot,b.bot),dark:m(a.dark,b.dark),sun:m(a.sun,b.sun),lamp:m(a.lamp,b.lamp),h:h};
-  if(raining||snowing){sky.top=mix(sky.top,[110,115,125],0.6*(1-sky.dark));sky.bot=mix(sky.bot,[150,155,160],0.6*(1-sky.dark));sky.sun=0;sky.dark=Math.min(0.6,sky.dark+0.12);}
+  sky={top:mc(a.top,b.top),bot:mc(a.bot,b.bot),dark:m(a.dark,b.dark),sun:m(a.sun,b.sun),lamp:m(a.lamp,b.lamp),h:h,amb:mc(a.amb,b.amb),ex:mc(a.ex,b.ex),cl:mc(a.cl,b.cl),cs:mc(a.cs,b.cs),dirty:true};
+  if(raining||snowing){sky.top=mix(sky.top,[110,115,125],0.6*(1-sky.dark));sky.bot=mix(sky.bot,[150,155,160],0.6*(1-sky.dark));sky.sun=0;var q=1-sky.dark;sky.cl=mix(sky.cl,[196,202,210],0.8*q);sky.cs=mix(sky.cs,[132,140,152],0.8*q);sky.amb=mix(sky.amb,[0.6,0.64,0.7],0.8*q);sky.ex=mix(sky.ex,[0.74,0.78,0.84],0.8*q);if(sky.dark<0.4)sky.lamp=Math.max(sky.lamp,0.75);sky.dark=Math.min(0.6,sky.dark+0.12);}
 }
 function mix(p,q,f){return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f];}
 function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
@@ -190,8 +194,8 @@ function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null
 /* ---------- 絵（Muse）の読み込み ---------- */
 function img(n){var i=new Image();i.src='img/'+n+'.webp';return i;}
 var IM={};
-['wall','floor','A_body','A_tail','B_body','B_head','B_eyes','B_tail','C_body','C_tail','window_frame','window_sill','curtain','rug_round','cushion','plant','floor_lamp','shelf_books','wall_clock']
-  .forEach(function(n){IM[n]=img(n);});
+['wall','floor','window_frame','window_sill','curtain','rug_round','cushion','plant','floor_lamp','shelf_books','wall_clock']
+  .concat(['A_body','A_tail','B_body','B_head','B_eyes','B_tail','C_body','C_tail','D_body','D_hind','D_fore','E_body','E_head_a','E_head_b','E_head_c','E_arm','E_leg']).forEach(function(n){IM[n]=img(n);});
 function ok(i){return i&&i.complete&&i.naturalWidth>0;}
 function E(cx,cy,rx,ry,rot,col){x.fillStyle=col;x.beginPath();x.ellipse(cx,cy,Math.max(0.1,rx),Math.max(0.1,ry),rot||0,0,Math.PI*2);x.fill();}
 /* 床に落ちるやわらかい影 */
@@ -202,158 +206,553 @@ function softShadow(cx,cy,rx,ry,a){
 }
 
 /* ---------- 猫 ----------
-   絵はポーズごとに 1024×1024 の同じキャンバスに描かれたパーツ。
-   ax,ay＝足元（絵の中で床に接する点の中央）、bw＝体の幅、h＝高さ、k＝画面での大きさの係数 */
+   絵はMuse。ポーズごとのパーツを細かい網目に貼り、網目をゆがめて動かす（WebGL）。
+   A＝窓辺の後ろ姿 B＝香箱座り C＝丸まって寝る D＝横向き（歩く・伸び・ジャンプ） E＝おすわり（毛づくろい・あくび）
+   ax,ay＝足元、bw＝体の幅、h＝高さ、k＝画面での大きさの係数。map＝パーツ表の座標から、ポーズの座標へ直す式 */
 var POSE={
-  A:{body:'A_body',ax:482,ay:958,bw:684,h:857,k:0.95},   // 窓辺の後ろ姿
-  B:{body:'B_body',ax:516,ay:925,bw:784,h:790,k:0.92},   // 香箱座り
-  C:{body:'C_body',ax:521,ay:888,bw:970,h:720,k:1.18}};  // 丸まって寝る
+  A:{ax:482,ay:958,bw:684,h:857,k:0.95,body:'A_body'},
+  B:{ax:516,ay:925,bw:784,h:790,k:0.92,body:'B_body'},
+  C:{ax:521,ay:888,bw:970,h:720,k:1.18,body:'C_body'},
+  D:{ax:512,ay:924,bw:1048,h:560,k:1.86,body:'D_body',map:function(p){p[0]-=473;p[1]+=253;}},
+  E:{ax:512,ay:924,bw:620,h:850,k:1.08,body:'E_body',map:function(p){p[0]=(p[0]-527)*0.82+512;p[1]=(p[1]-1064)*0.82+924;}}};
+var RECT={D_body:[456,110,1059,415],D_hind:[189,608,228,458],D_fore:[1200,610,172,458],E_body:[117,122,767,949],E_head_a:[872,146,357,306],E_head_b:[1270,154,346,309],E_head_c:[1654,143,347,323],E_arm:[1474,533,370,340],E_leg:[612,640,196,430]};
+var PARTS=['A_body','A_tail','B_body','B_head','B_eyes','B_tail','C_body','C_tail','D_body','D_hind','D_fore','E_body','E_head_a','E_head_b','E_head_c','E_arm','E_leg'];
+/* 猫の種類：1匹ずつ専用の絵（preはファイル名の頭につく記号） */
+var COAT={kiji:{n:'キジトラ',pre:''},hachi:{n:'ハチワレ',pre:'h_'},mike:{n:'三毛',pre:'m_'},ame:{n:'アメショー',pre:'a_'},siam:{n:'シャム',pre:'s_'}};
 var TAILX=470,TAILY=790;
-var cat={pose:'A',X:0,Y:0,alpha:1,phase:'stay',until:20,spot:null,closed:0,blinkT:3,blinkUntil:0,slowT:0,dozeUntil:0,flick:0,purrUntil:0,goneUntil:0};
+var cat={pose:'A',X:0,Y:0,alpha:1,spot:null,dir:1,dep:null,q:[],act:null,mix:1,prev:null,coat:'kiji',
+  closed:0,blinkT:3,blinkUntil:0,slowT:0,dozeUntil:0,flick:0,purrUntil:0,lx:0,ly:0,tx:0,ty:0,glT:2,pup:0,ear:[0,0],earT:[3,5],nod:0,
+  ph:0,amp:0,pitch:0,air:0,low:0,st:0,gY:0,yawn:0,lick:0,bat:0,batT:1};
+var pet={on:false,p:0,sum:0,x:0,y:0,sp:0},eye={x:0,y:0,until:-9},toy={on:false,x:0,y:0,px:0,py:0,hx:0,hy:0,int:0,a:0,ang:0};
 var t=0;
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function sstep(a,b,v){v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v);}
+function lerp(a,b,f){return a+(b-a)*f;}
 function depth(y){return y<FY?0.82:0.85+0.22*(y-FY)/(H-FY);}
-function catSize(pose,Y){var P=POSE[pose];return Math.min(SW*0.3,150*U)*P.k*depth(Y)*1024/P.bw;}
+function catBase(){return Math.min(SW*0.3,150*U);}
+function catSize(pose,Y){var P=POSE[pose];return catBase()*P.k*(cat.dep||depth(Y))*1024/P.bw;}
 function spotXY(sp){
   if(sp==='sill')return [L.sill.x,L.sill.y];
   if(sp==='rug')return [L.rug.x+L.rug.w*0.04,L.rug.y+L.rug.h*0.12];
   if(sp==='cushion')return [L.cushion.x,L.cushion.y+L.cushion.h*0.2];
   return [L.beam.x,L.beam.y];
 }
-function placeAt(sp){var p=spotXY(sp);cat.X=p[0];cat.Y=p[1];cat.spot=sp;}
+function placeAt(sp){var p=spotXY(sp);cat.X=p[0];cat.Y=p[1];cat.spot=sp;cat.dep=null;}
 function purrFor(s){cat.purrUntil=Math.max(cat.purrUntil,t+s);}
-/* 次の居場所（夜はよく寝る。晴れた昼は日だまりが好き） */
-function nextPlace(){
-  var night=sky.dark>0.35,sunny=sky.sun>0.3,r=Math.random(),c;
-  for(var tries=0;tries<5;tries++){
-    if(r<(night?0.2:0.3))c={pose:'A',spot:'sill',dur:40+Math.random()*50};
-    else if(r<(night?0.5:0.7))c={pose:'B',spot:Math.random()<0.55?'rug':'cushion',dur:40+Math.random()*60};
-    else c={pose:'C',spot:Math.random()<0.7?'cushion':'rug',dur:90+Math.random()*120};
-    if(c.pose!==cat.pose)break;r=Math.random();
-  }
-  return c;
+function under(){return [L.sill.x-(L.win.w*0.1),FY+(H-FY)*0.24];} // 窓の下の、飛び上がる場所
+
+/* --- 行動 --- 「歩く→座る→毛づくろい」のような並びを作り、上から順にこなす */
+function setPose(v,dir){
+  if(cat.pose===v&&(dir==null||dir===cat.dir))return;
+  cat.prev={pose:cat.pose,dir:cat.dir};cat.mix=0;cat.pose=v;if(dir!=null)cat.dir=dir;cat.closed=v==='C'?1:0;if(v!=='D'){cat.amp=0;cat.pitch=0;cat.low=0;cat.st=0;}
+}
+function walkTo(q,x,y){q.push({k:'walk',x:clamp(x,catBase()*0.5,W-catBase()*0.5),y:clamp(y,FY+(H-FY)*0.2,H-14*U)});}
+function plan(goal){ // 次の行き先と、そこまでの動きを決める
+  var q=[],night=sky.dark>0.35,r=Math.random(),R=Math.random,p,from=cat.pose;
+  if(from==='A')q.push({k:'jump',down:1});
+  if(from==='C'){q.push({k:'pose',v:'E'},{k:'stay',d:0.9});if(R()<0.8)q.push({k:'yawn'});if(R()<0.6)q.push({k:'stretch'});}
+  if(from==='B'){q.push({k:'pose',v:'E'},{k:'stay',d:0.8+R()});if(R()<0.4)q.push({k:'groom',d:4+R()*3});if(R()<0.35)q.push({k:'stretch'});}
+  if(!goal){var opt=night?[['sill',.16],['B',.24],['C',.42],['E',.18]]:[['sill',.28],['B',.24],['C',.2],['E',.28]];
+    for(var tr=0;tr<6;tr++){r=R();for(var i=0;i<4;i++){r-=opt[i][1];if(r<=0){goal=opt[i][0];break;}}goal=goal||'E';if(!((goal==='sill'&&from==='A')||goal===from))break;goal=null;}goal=goal||'E';}
+  if(goal==='sill'){p=under();walkTo(q,p[0],p[1]);q.push({k:'look',d:0.9},{k:'jump'},{k:'stay',d:34+R()*36});}
+  else if(goal==='B'){var s=R()<0.55?'rug':'cushion';p=spotXY(s);walkTo(q,p[0],p[1]);q.push({k:'pose',v:'E'},{k:'stay',d:1.2},{k:'pose',v:'B',spot:s},{k:'stay',d:32+R()*45});}
+  else if(goal==='C'){s=R()<0.7?'cushion':'rug';p=spotXY(s);walkTo(q,p[0],p[1]);q.push({k:'pose',v:'E'},{k:'stay',d:1+R()*2});if(R()<0.5)q.push({k:'yawn'});q.push({k:'pose',v:'C',spot:s},{k:'stay',d:(night?75:42)+R()*70});}
+  else{s=sky.sun>0.3&&R()<0.6?'beam':'rug';p=spotXY(s);walkTo(q,p[0],p[1]);q.push({k:'pose',v:'E',spot:s},{k:'stay',d:3+R()*4},{k:'groom',d:5+R()*5},{k:'stay',d:5+R()*9});if(R()<0.6)q.push({k:'yawn'});q.push({k:'stay',d:6+R()*14});}
+  return q;
+}
+function interrupt(q){cat.q=q;cat.act=null;}
+function begin(a){
+  a.t=0;
+  if(a.k==='pose'){setPose(a.v,a.v==='E'?1:null);if(a.spot)cat.spot=a.spot;a.d=0.5;}
+  if(a.k==='walk'){a.x0=cat.X;a.y0=cat.Y;a.len=Math.hypot(a.x-cat.X,a.y-cat.Y);if(a.len<16*U){a.d=0;return;}setPose('D',a.x>=cat.X?1:-1);cat.spot=null;a.d=1e9;a.done=0;}
+  if(a.k==='look'){setPose('D',1);a.d=a.d||0.8;}
+  if(a.k==='stretch'){setPose('D');a.d=3.4;}
+  if(a.k==='jump'){var u=under(),s=spotXY('sill');a.d=1.12;a.from=[cat.X,cat.Y];a.to=a.down?[u[0]+L.win.w*0.42,u[1]]:s;if(a.down){a.to[0]=clamp(a.to[0],catBase(),W-catBase());setPose('D',1);}cat.gY=a.down?a.to[1]:a.from[1];cat.spot=null;}
+  if(a.k==='yawn'){setPose('E',1);a.d=2.5;if(Math.random()<0.5)yawnSnd();}
+  if(a.k==='groom')setPose('E',1);
+  if(a.k==='bat'){setPose('E');a.d=0.68;}
+}
+function runAct(a,dt){ // 終わったら true
+  a.t+=dt;var f,p;
+  if(a.k==='stay'){if(pet.p>0.12||toy.on&&toy.int>0.25&&cat.pose!=='C')a.t-=dt;
+    if(cat.pose==='B'&&cat.dozeUntil<t&&!cat.slowT&&t>eye.until&&Math.random()<dt*0.035){cat.dozeUntil=t+6+Math.random()*10;if(Math.random()<0.3)purrFor(8+Math.random()*5);}
+    return a.t>a.d;}
+  if(a.k==='walk'){
+    if(!a.d||cat.mix<0.45)return !a.d;
+    var u=catSize('D',cat.Y)/1024,left=Math.hypot(a.x-cat.X,a.y-cat.Y),want=left<46*U?0.35+0.65*left/(46*U):1;cat.amp+=(want-cat.amp)*Math.min(1,dt*4.5);
+    var v=GAIT.a*2/(GAIT.st*GAIT.T)*u*cat.amp*(0.35+0.65*Math.min(1,cat.amp)),mv=Math.min(left,v*dt);cat.ph+=dt/GAIT.T*(0.35+0.65*Math.min(1,cat.amp));
+    if(left<1.5){cat.X=a.x;cat.Y=a.y;return true;}cat.X+=(a.x-cat.X)/left*mv;cat.Y+=(a.y-cat.Y)/left*mv;return false;}
+  if(a.k==='look'){cat.amp+=(0-cat.amp)*Math.min(1,dt*7);cat.st+=((a.t<a.d-0.25?-1:0)-cat.st)*Math.min(1,dt*6);return a.t>a.d;}
+  if(a.k==='stretch'){cat.amp+=(0-cat.amp)*Math.min(1,dt*7);cat.st=sstep(0.45,1.25,a.t)*(1-sstep(2.6,3.3,a.t));return a.t>a.d;}
+  if(a.k==='jump'){ // かがむ → 弧を描いて飛ぶ → 着地で沈む
+    if(cat.mix<0.5&&a.t>0.05)a.t-=dt;cat.amp+=(0-cat.amp)*Math.min(1,dt*9);cat.st*=1-Math.min(1,dt*9);
+    f=clamp((a.t-0.36)/0.5,0,1);cat.low=a.t<0.36?sstep(0,0.3,a.t):f<1?(1-sstep(0,0.25,f)):Math.sin(clamp((a.t-0.86)/0.26,0,1)*Math.PI)*0.8;
+    cat.X=lerp(a.from[0],a.to[0],f);var hh=(a.down?26:58)*U;cat.Y=lerp(a.from[1],a.to[1],a.down?f*f:1-Math.pow(1-f,1.7))-4*f*(1-f)*hh*0.5;cat.dep=lerp(depth(a.from[1]),depth(a.to[1]),f);
+    cat.air=f>0&&f<1?1:0;cat.pitch=a.down?lerp(-0.12,0.62,sstep(0,0.55,f))*(1-sstep(0.78,1,f)):-0.95*sstep(0,0.18,f)*(1-sstep(0.55,0.98,f))-0.12*(1-f)*sstep(0.1,0.36,a.t);
+    if(f>=1&&!a.hit){a.hit=1;thud(a.down?0.5:0.3);if(!a.down){cat.spot='sill';cat.dep=null;cat.pitch=0;cat.low=0;cat.air=0;setPose('A');return true;}}
+    if(a.t>a.d){cat.dep=null;cat.air=0;cat.low=0;cat.pitch=0;return true;}return false;}
+  if(a.k==='yawn')return a.t>a.d;
+  if(a.k==='groom'){if(pet.p>0.12||toy.int>0.6)a.d=Math.min(a.d,a.t+0.4);return a.t>a.d;}
+  if(a.k==='bat'){if(a.t>0.4&&!a.hit){a.hit=1;toy.ang+=(Math.random()<0.5?-1:1)*0.9;thud(0.12);}return a.t>a.d;}
+  return a.t>a.d;
 }
 function updateCat(dt){
-  cat.flick=Math.max(0,cat.flick-dt*0.5);
-  if(cat.phase==='stay'){
-    if(t>cat.until)cat.phase='out';
-    // 香箱座りのときは、ときどきうとうとする
-    if(cat.pose==='B'&&cat.dozeUntil<t&&!cat.slowT&&Math.random()<dt*0.035){cat.dozeUntil=t+6+Math.random()*10;if(Math.random()<0.3)purrFor(8+Math.random()*5);}
-  }else if(cat.phase==='out'){
-    cat.alpha-=dt/1.6;if(cat.alpha<=0){cat.alpha=0;cat.phase='gone';cat.goneUntil=t+2+Math.random()*4;}
-  }else if(cat.phase==='gone'){
-    if(t>cat.goneUntil){var n=nextPlace();cat.pose=n.pose;placeAt(n.spot);cat.until=t+1.6+n.dur;cat.phase='in';cat.dozeUntil=0;cat.closed=0;}
-  }else if(cat.phase==='in'){
-    cat.alpha+=dt/1.6;if(cat.alpha>=1){cat.alpha=1;cat.phase='stay';}
-  }
+  cat.flick=Math.max(0,cat.flick-dt*0.5);cat.mix=Math.min(1,cat.mix+dt/0.5);
+  pet.p=Math.max(0,pet.p-dt*(pet.on?0.05:0.13));pet.sum=Math.max(0,pet.sum-dt*0.12);pet.sp*=1-Math.min(1,dt*7);
+  if(pet.p>0.1&&cat.act&&(cat.act.k==='walk'||cat.act.k==='look'||cat.act.k==='stretch')&&cat.pose==='D')interrupt([{k:'pose',v:'E'},{k:'stay',d:6}]); // 歩いている途中になでると、座る
+  if(pet.sum>26&&cat.pose!=='C'){pet.sum=0;pet.p=0;pet.on=false;cat.flick=1;cat.purrUntil=0;interrupt(plan());} // なですぎると、すっと離れていく
+  updateToy(dt);
+  if(!cat.act){if(!cat.q.length)cat.q=plan();cat.act=cat.q.shift();begin(cat.act);}
+  if(runAct(cat.act,dt))cat.act=null;
+  var a=cat.act||{},k=a.k;
+  cat.yawn=k==='yawn'?sstep(0.3,0.75,a.t)*(1-sstep(1.75,2.25,a.t)):cat.yawn*(1-Math.min(1,dt*8));
+  var L1=k==='groom'?sstep(0,0.45,a.t)*(1-sstep(a.d-0.45,a.d,a.t)):0;cat.lick+=(L1-cat.lick)*Math.min(1,dt*10);
+  cat.batT=k==='bat'?a.t/a.d:1;cat.bat=k==='bat'?sstep(0,0.14,cat.batT)*(1-sstep(0.84,1,cat.batT)):0;
+  // 視線：触ったところや、じゃらしを目で追う。ふだんは気まぐれ
+  var P=POSE[cat.pose],hy=cat.Y-P.h*(cat.pose==='E'?0.8:0.5)*catSize(cat.pose,cat.Y)/1024;
+  if(toy.on){eye.x=toy.hx;eye.y=toy.hy;eye.until=t+1.2;}
+  if(t<eye.until&&cat.closed<0.6){var dx=eye.x-cat.X,dy=eye.y-hy,d=Math.hypot(dx,dy)||1,m=Math.min(1,d/(130*U));cat.tx=dx/d*m;cat.ty=dy/d*m;}
+  else{cat.glT-=dt;if(cat.glT<0){cat.glT=3+Math.random()*7;var c=Math.random()<0.45;cat.tx=c?0:(Math.random()-0.5)*1.3;cat.ty=c?0:(Math.random()-0.5)*0.7;}}
+  var sp=t<eye.until?6:2.6;cat.lx+=(cat.tx-cat.lx)*Math.min(1,dt*sp);cat.ly+=(cat.ty-cat.ly)*Math.min(1,dt*sp);
+  for(var i=0;i<2;i++){cat.earT[i]-=dt;if(cat.earT[i]<0){cat.earT[i]=(cat.pose==='C'?6:4)+Math.random()*11;cat.ear[i]=1;}cat.ear[i]=Math.max(0,cat.ear[i]-dt*2.6);}
+  var lum=sky.dark<0.2?-0.55:sky.dark<0.4?0.1:(lampV>0.5?0.32:0.62);if(t<eye.until||pet.p>0.2)lum+=0.22;if(toy.int>0.5)lum=0.66;cat.pup+=(clamp(lum,-0.6,0.66)-cat.pup)*Math.min(1,dt*3); // 瞳：暗いときと、獲物を見つけたときに開く
+  var nod=0;if(cat.pose==='A'&&bird.look!=null)nod=clamp(bird.look,-1,1);cat.nod+=(nod-cat.nod)*Math.min(1,dt*3);
 }
+/* 猫じゃらし：床をなぞると出てくる。しばらく動かすと、寄ってきて、じゃれる */
+function updateToy(dt){
+  toy.a+=((toy.on?1:0)-toy.a)*Math.min(1,dt*9);var tx=toy.x-20*U,ty=toy.y-46*U,k=Math.min(1,dt*11),ox=toy.hx,oy=toy.hy;toy.hx+=(tx-toy.hx)*k;toy.hy+=(ty-toy.hy)*k;
+  toy.ang+=((toy.hx-ox)*0.05-toy.ang)*Math.min(1,dt*5);var sp=Math.hypot(toy.x-toy.px,toy.y-toy.py);toy.px=toy.x;toy.py=toy.y;
+  toy.int=clamp(toy.int+(toy.on?Math.min(sp,26)/(560*Math.max(0.8,U)):0)-dt*(toy.on?0.1:0.5),0,1.6);
+  if(!toy.on||pet.on)return;var k0=cat.act&&cat.act.k;if(k0==='jump'||k0==='bat'||cat.mix<1)return;
+  if(cat.pose==='C'){if(toy.int>1.45){toy.int=0.7;interrupt([{k:'pose',v:'E'},{k:'yawn'},{k:'stay',d:4}]);}else if(toy.int>0.5&&Math.random()<dt*0.8)twitch();return;}
+  if(cat.pose==='A'){if(toy.int>1.2){toy.int=0.8;interrupt([{k:'jump',down:1},{k:'pose',v:'E'},{k:'stay',d:5}]);}return;}
+  var dx=toy.hx-cat.X,dy=toy.y+10*U-cat.Y,reach=catBase()*0.62;
+  if(cat.pose==='E'&&k0!=='groom'&&Math.abs(dx)<reach*1.25&&Math.abs(dy)<reach*0.95){var want=dx<0?1:-1;if(cat.dir!==want&&Math.abs(dx)>12*U&&toy.int>0.3){setPose('E',want);return;}if(toy.int>0.4&&Math.random()<dt*2.8){interrupt([{k:'bat'},{k:'stay',d:5+Math.random()*5}]);}return;}
+  if(toy.int>0.85&&k0!=='walk'){var q=[],sd=dx>0?1:-1;if(cat.pose==='B')q.push({k:'pose',v:'E'},{k:'stay',d:0.25});walkTo(q,toy.hx-sd*reach*0.75,toy.y+8*U);q.push({k:'pose',v:'E'},{k:'stay',d:7});interrupt(q);toy.int=0.6;}
+}
+function drawToy(){
+  if(toy.a<0.02)return;var hx=toy.hx,hy=toy.hy,s=U*(0.9+0.25*(toy.y-FY)/(H-FY)),l=lightAt(hx,hy),g=toy.ang+Math.sin(t*7)*0.05,i;function co(r,gg,b,a){return 'rgba('+(r*l[0]|0)+','+(gg*l[1]|0)+','+(b*l[2]|0)+','+a*toy.a+')';}
+  x.save();x.lineCap='round';x.strokeStyle=co(132,136,86,1);x.lineWidth=2.4*s;x.beginPath();x.moveTo(toy.x+10*s,toy.y+44*s);x.quadraticCurveTo(toy.x+6*s,toy.y-16*s,hx+3*s,hy+18*s);x.stroke();
+  x.translate(hx,hy);x.rotate(g-0.18);
+  var k=x.createLinearGradient(0,24*s,0,-26*s);k.addColorStop(0,co(150,150,92,0.95));k.addColorStop(1,co(206,196,150,0.95));x.fillStyle=k;x.beginPath();x.ellipse(0,-1*s,5.6*s,24*s,0,0,7);x.fill();
+  for(i=0;i<210;i++){var v=((i*61)%210)/210,r1=((i*37)%29)/29,r2=((i*53)%31)/31,sd=r1*2-1,w=(4.6+0.6*r2)*Math.sin(Math.PI*(0.1+0.86*v)),yy=23-47*v,ln=(7+7*r2),an=-1.57+sd*(0.62-0.2*v)+Math.sin(t*5+i)*0.05,x0=sd*w,sh=0.72+0.4*r2;
+    x.strokeStyle=co(212*sh,200*sh,146*sh,0.8);x.lineWidth=(0.55+0.5*r1)*s;x.beginPath();x.moveTo(x0*s,yy*s);x.lineTo((x0+Math.cos(an)*ln)*s,(yy+Math.sin(an)*ln)*s);x.stroke();}
+  x.restore();
+}
+function twitch(){cat.ear[Math.random()<0.5?0:1]=1;}
 function updateEyes(dt){
-  if(cat.slowT){ // ゆっくりまばたき
-    var s=t-cat.slowT;cat.closed=s<0.7?s/0.7:(s<1.2?1:Math.max(0,1-(s-1.2)/0.9));if(s>2.1){cat.slowT=0;cat.closed=0;}return;
-  }
+  if(cat.slowT){var s=t-cat.slowT;cat.closed=s<0.7?sstep(0,0.7,s):(s<1.2?1:1-sstep(1.2,2.1,s));if(s>2.1){cat.slowT=0;cat.closed=0;}return;}
   cat.blinkT-=dt;if(cat.blinkT<0){cat.blinkT=3+Math.random()*6;cat.blinkUntil=t+0.14;}
-  var blink=cat.blinkUntil>t,target=(blink||cat.dozeUntil>t)?1:0;
-  cat.closed+=(target-cat.closed)*Math.min(1,dt*(blink||cat.closed>0.9&&target===0&&cat.dozeUntil<=0?28:(cat.dozeUntil>t?1.2:2.2)));
+  var blink=cat.blinkUntil>t&&toy.int<0.4,soft=cat.dozeUntil>t&&cat.pose==='B'||pet.p>0.34,target=(blink||soft)?1:0;
+  cat.closed+=(target-cat.closed)*Math.min(1,dt*(blink&&!soft?28:soft?(pet.p>0.34?2.2:1.2):(cat.closed>0.9?14:7)));
 }
-/* パーツを、絵の中の一点を軸に回して描く */
-function partRot(im,ox,oy,u,S,px,py,ang,sc){
-  if(!ok(im))return;sc=sc||1;
-  x.save();x.translate(ox+px*u,oy+py*u);x.rotate(ang);x.scale(sc,sc);x.drawImage(im,-px*u,-py*u,S,S);x.restore();
+
+/* --- 網目のゆがみ --- */
+function gauss(p,cx,cy,rx,ry){var a=(p[0]-cx)/rx,b=(p[1]-cy)/ry;return Math.exp(-a*a-b*b);}
+function rotAbout(p,cx,cy,a,w){a*=w;var c=Math.cos(a),s=Math.sin(a),x0=p[0]-cx,y0=p[1]-cy;p[0]=cx+x0*c-y0*s;p[1]=cy+x0*s+y0*c;}
+function earMove(p,bx,by,tx,ty,a,wd){ // 耳の付け根を軸に、先ほど大きく動かす
+  if(!a)return;wd=wd||100;var vx=tx-bx,vy=ty-by,l2=vx*vx+vy*vy,k=((p[0]-bx)*vx+(p[1]-by)*vy)/l2,side=Math.abs((p[0]-bx)*vy-(p[1]-by)*vx)/Math.sqrt(l2);
+  var w=sstep(-0.05,0.75,k)*(1-sstep(wd*0.75,wd*1.25,side))*(1-sstep(1.35,1.8,k));if(w>0)rotAbout(p,bx,by,a,w);
 }
-function drawPose(pose,X,Y){
-  var P=POSE[pose],S=catSize(pose,Y),u=S/1024,ox=X-P.ax*u,oy=Y-P.ay*u;
-  var br=Math.sin(t*2*Math.PI/(pose==='C'?3.4:2.8)),fl=cat.flick;
-  softShadow(X,Y-4*u,P.bw*u*0.55,P.bw*u*0.07,pose==='A'?0.28:0.32);
-  function breathe(k,fn){x.save();x.translate(X,Y);x.scale(1,1+k*br);x.translate(-X,-Y);fn();x.restore();}
-  if(pose==='A'){
-    // しっぽは体の下から窓台の前に垂らし、付け根を軸に振り子のようにゆらす
-    // しっぽの付け根は背中の真ん中より少し下。体の上に重ねて、窓台の前に垂らす
-    breathe(0.008,function(){if(ok(IM.A_body))x.drawImage(IM.A_body,ox,oy,S,S);});
-    partRot(IM.A_tail,ox-(512-TAILX)*u,oy+(TAILY-50)*u,u,S,512,50,Math.sin(t*0.7)*0.05+Math.sin(t*1.9)*0.012+fl*Math.sin(t*9)*0.12,0.74);
-  }else if(pose==='B'){
-    partRot(IM.B_tail,ox,oy,u,S,469,662,Math.sin(t*0.9)*0.035+fl*Math.sin(t*9)*0.08);
-    breathe(0.01,function(){if(ok(IM.B_body))x.drawImage(IM.B_body,ox,oy,S,S);});
-    var tilt=Math.sin(t*0.31)*0.018+Math.sin(t*0.13+1)*0.012,hy=br*2.2*u;
-    partRot(IM.B_head,ox,oy+hy,u,S,512,880,tilt);
-    if(cat.closed>0.02){x.save();x.globalAlpha*=Math.min(1,cat.closed);partRot(IM.B_eyes,ox,oy+hy,u,S,512,880,tilt);x.restore();}
-  }else{
-    breathe(0.02,function(){
-      partRot(IM.C_tail,ox,oy,u,S,230,678,Math.sin(t*0.5)*0.01+fl*Math.sin(t*10)*0.03); // しっぽは体の後ろに回して顔を隠さない
-      if(ok(IM.C_body))x.drawImage(IM.C_body,ox,oy,S,S);
-    });
+function twitchCurve(v){return v<=0?0:Math.sin(v*Math.PI*3)*v;}
+function faceTurn(p,cx,cy,q,lx,ly,f){ // 鼻に近いほど大きく動かすと、顔が向きを変えたように見える
+  var z=gauss(p,cx,cy,250*q,240*q),up=sstep(cy-80*q,cy-250*q,p[1]),side=(p[0]-cx)/(300*q);
+  p[0]+=f*q*(lx*(38*z+8-14*up)-lx*side*side*6*Math.sign(side)*Math.sign(lx||1));p[1]+=f*q*(ly*(24*z+6-10*up));
+}
+var petLean=0;
+var DEF={
+  A_body:function(p,br){
+    var w=gauss(p,470,650,360,300);p[0]+=(p[0]-470)*0.016*br*w;p[1]+=(p[1]-958)*0.006*br;
+    earMove(p,592,215,632,105,twitchCurve(cat.ear[0])*0.3);earMove(p,690,190,706,112,twitchCurve(cat.ear[1])*0.3);
+    var h=sstep(520,330,p[1])*sstep(400,560,p[0]);rotAbout(p,600,420,cat.nod*0.085+Math.sin(t*0.37)*0.02+(pet.p>0.2?Math.sin(t*1.1)*0.02+0.03:0),h);
+  },
+  A_tail:function(p){ // 垂れたしっぽ：根元は動かず、先へ行くほど遅れて大きくゆれる
+    var s=clamp((p[1]-60)/900,0,1),f=cat.flick;
+    p[0]+=s*s*(46*Math.sin(t*0.75-s*1.5)+16*Math.sin(t*1.9-s*2.6))+Math.pow(s,4)*60*Math.sin(t*0.43)+f*s*s*150*Math.sin(t*9-s*2.2);
+    p[1]-=s*s*s*(26*(1+Math.sin(t*0.43))+f*60);
+    p[0]=TAILX+(p[0]-512)*0.74;p[1]=TAILY+(p[1]-50)*0.74;
+  },
+  B_tail:function(p){var s=clamp((p[0]-469)/540,0,1),f=cat.flick;p[1]-=s*s*(26*(0.6+Math.sin(t*0.9-s*1.6))+f*90*Math.sin(t*9-s*2));p[0]-=s*s*8*Math.sin(t*0.6);},
+  B_body:function(p,br){var w=gauss(p,512,560,430,330);p[0]+=(p[0]-512)*0.014*br*w;p[1]+=(p[1]-925)*0.007*br;},
+  B_head:function(p,br){
+    earMove(p,320,330,262,190,twitchCurve(cat.ear[0])*0.34);earMove(p,690,330,762,190,-twitchCurve(cat.ear[1])*0.34);
+    var lx=cat.lx+(pet.p>0.2?petLean*0.8:0),ly=cat.ly-(pet.p>0.2?0.5:0);faceTurn(p,506,500,1,lx,ly,1-sstep(640,800,p[1]));
+    rotAbout(p,512,880,Math.sin(t*0.31)*0.018+Math.sin(t*0.13+1)*0.012+lx*0.02+(pet.p>0.2?petLean*0.07+Math.sin(t*0.8)*0.03:0),1);p[1]+=br*2.4;
+  },
+  C_body:function(p,br){
+    var w=gauss(p,430,520,430,300);p[1]+=(p[1]-888)*0.024*br*(0.45+0.55*w);p[0]+=(p[0]-500)*0.010*br*w;
+    earMove(p,682,330,706,212,twitchCurve(cat.ear[0])*0.28);earMove(p,900,340,990,335,twitchCurve(cat.ear[1])*0.2);
+    var tip=gauss(p,930,560,130,150);p[1]-=tip*cat.flick*16*Math.sin(t*10);
+  },
+  C_tail:function(p){var s=clamp((p[0]-230)/700,0,1);p[1]-=s*s*(6*Math.sin(t*0.5)+cat.flick*24*Math.sin(t*10));},
+  /* 横向き：胴体は歩みに合わせて上下し、しっぽは後ろへ波打つ */
+  D_body:function(p,br){
+    var c=Math.sin(cat.ph*4*Math.PI),A=cat.amp,s=clamp((716-p[0])/250,0,1);
+    p[1]-=s*(1-s*0.35)*30+s*s*(26*Math.sin(t*1.5-s*2)+18*Math.sin(cat.ph*2*Math.PI-s*1.6)*A)+cat.flick*s*s*60*Math.sin(t*9);p[0]+=s*s*10*Math.sin(t*1.1);
+    var hd=sstep(1230,1360,p[0]),bl=gauss(p,980,470,260,90);p[1]+=bl*5*br;
+    earMove(p,1393,245,1408,125,twitchCurve(cat.ear[0])*0.28,45);
+    p[1]+=hd*A*7*Math.sin(cat.ph*4*Math.PI-0.7);p[0]+=hd*A*6*Math.sin(cat.ph*4*Math.PI+0.6);
+    if(cat.st<0)rotAbout(p,1290,320,0.42*cat.st,sstep(1210,1360,p[0])); // 見上げる
+    if(cat.st>0)rotAbout(p,1280,300,-0.42*cat.st,sstep(1200,1370,p[0]));
+    p[1]+=A*4*c+A*5*Math.sin(cat.ph*2*Math.PI)*(p[0]-1000)/330;
+  },
+  /* おすわり */
+  E_body:function(p,br){
+    var w=gauss(p,527,560,330,330),s=clamp((400-p[0])/280,0,1)*sstep(790,860,p[1]);p[0]+=(p[0]-527)*0.014*br*w;p[1]+=(p[1]-1064)*0.006*br;
+    p[1]-=s*(14*(1+Math.sin(t*0.9))+cat.flick*50*Math.abs(Math.sin(t*8)));rotAbout(p,527,1000,(pet.p>0.2?petLean*0.035:0)+cat.lx*0.008,sstep(1000,420,p[1]));
+  },
+  E_leg:function(p,br){p[0]=1054-p[0]+0;p[1]+=(p[1]-1064)*0.006*br;}
+};
+DEF.B_eyes=DEF.B_head;
+/* 正面の顔（3枚とも同じ動き）。rx,ry＝絵の中の顔の中心 */
+var unflip=false; // 体を左右反転しても、顔の柄は反転させない
+function headE(rx,ry){return function(p,br){
+  if(unflip)p[0]=2*rx-p[0];  p[0]=(p[0]-rx)*1.34;p[1]=(p[1]-ry)*1.34;var y=cat.yawn,k=cat.lick,b=Math.sin(t*2*Math.PI*1.35);
+  earMove(p,-118,-95,-172,-196,twitchCurve(cat.ear[0])*0.34,62);earMove(p,118,-95,172,-196,-twitchCurve(cat.ear[1])*0.34,62);
+  var lx=cat.lx*(1-k)+(pet.p>0.2?petLean:0),ly=cat.ly*(1-k)-(pet.p>0.2?0.5:0);faceTurn(p,0,12,0.66,lx,ly,1);
+  rotAbout(p,0,130,Math.sin(t*0.31)*0.02+lx*0.04+(pet.p>0.2?petLean*0.1+Math.sin(t*0.8)*0.03:0)-k*(0.16+0.05*b)-y*0.03,1);
+  p[0]+=537-k*16+lx*8;p[1]+=246+br*2.4-y*14+k*(26+13*b)+cat.bat*6;rotAbout(p,527,1000,(pet.p>0.2?petLean*0.035:0),1);
+};}
+DEF.E_head_a=headE(1049,300);DEF.E_head_b=headE(1447,308);DEF.E_head_c=headE(1826,298);
+var hA=DEF.E_head_a;
+function lidE(p,br){p[0]=(p[0]-507)*0.571+1046;p[1]=(p[1]-439)*0.571+300;hA(p,br);} // 香箱座りのまぶたを借りる
+function armE(p){ // 上げた前足：毛づくろい
+  var b=Math.sin(t*2*Math.PI*1.35),a=-0.52+0.10*b,x0=p[0]-1559,y0=p[1]-708,c=Math.cos(a),s=Math.sin(a);p[0]=392+(x0*c-y0*s)*0.93;p[1]=628+(x0*s+y0*c)*0.93-9*b;
+}
+function armBat(p){ // じゃれる手：振りかぶって、はたいて、戻す
+  var q=cat.batT,a=q<0.42?lerp(0.55,-0.95,sstep(0,0.42,q)):lerp(-0.95,0.62,sstep(0.42,0.66,q)),x0=p[0]-1559,y0=p[1]-708,c=Math.cos(a),s=Math.sin(a),z=1.08;p[0]=412-(x0*c-y0*s)*z;p[1]=640+(x0*s+y0*c)*z;
+}
+
+/* 足：付け根と足先の位置から、2つの関節の曲がりを計算する（逆運動学） */
+var GAIT={a:92,st:0.62,T:1.12};
+var LEG={hind:{t:'D_hind',o:[195,614],h:[108,100],j:[80,302],f:[142,424]},fore:{t:'D_fore',o:[1206,616],h:[78,80],j:[70,262],f:[114,424]}};
+function legDef(G,hx,hy,fx,fy,fa){
+  var o=G.o,h=[o[0]+G.h[0],o[1]+G.h[1]],j=[o[0]+G.j[0],o[1]+G.j[1]],f=[o[0]+G.f[0],o[1]+G.f[1]];
+  var l1=Math.hypot(j[0]-h[0],j[1]-h[1]),l2=Math.hypot(f[0]-j[0],f[1]-j[1]),dx=fx-hx,dy=fy-hy,d=clamp(Math.hypot(dx,dy),Math.abs(l1-l2)+30,(l1+l2)*0.998),a=Math.atan2(dy,dx);
+  fx=hx+Math.cos(a)*d;fy=hy+Math.sin(a)*d;var c=Math.acos(clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1)),J=[hx+Math.cos(a+c)*l1,hy+Math.sin(a+c)*l1];
+  var a1=Math.atan2(J[1]-hy,J[0]-hx)-Math.atan2(j[1]-h[1],j[0]-h[0]),a2=Math.atan2(fy-J[1],fx-J[0])-Math.atan2(f[1]-j[1],f[0]-j[0]);
+  return function(p){
+    var X=p[0],Y=p[1],q=[hx+(X-h[0]),hy+(Y-h[1])],r=[J[0]+(X-j[0]),J[1]+(Y-j[1])],s=[fx+(X-f[0]),fy+(Y-f[1])];rotAbout(q,hx,hy,a1,1);rotAbout(r,J[0],J[1],a2,1);rotAbout(s,fx,fy,fa,1);
+    var w=sstep(j[1]-62,j[1]+54,Y),v=sstep(f[1]-74,f[1]-14,Y);X=q[0]*(1-w)+r[0]*w;Y=q[1]*(1-w)+r[1]*w;p[0]=X*(1-v)+s[0]*v;p[1]=Y*(1-v)+s[1]*v;};
+}
+function foot(ph){ // 1歩のうち前半は地面を後ろへ蹴り、後半は持ち上げて前へ
+  ph-=Math.floor(ph);var s=GAIT.st;if(ph<s)return [GAIT.a*(1-2*ph/s),0,0];var q=(ph-s)/(1-s);return [GAIT.a*(-1+2*sstep(0,1,q)),-Math.sin(q*Math.PI)*46,Math.sin(q*Math.PI)*0.55*(1-q*1.3)];
+}
+var BX=985,BY=400;
+function drawD(br){
+  var A=cat.amp,st=Math.max(0,cat.st),lo=cat.low*64,air=cat.air,dir=cat.dir,pit=cat.pitch;
+  function whole(p){ // 伸びのときは後ろ足の付け根を軸に胸を下げる
+    if(st)rotAbout(p,846,330,0.30*st,1);p[1]+=lo-st*14;}
+  function out(p){if(pit)rotAbout(p,BX,BY,pit,1);if(dir<0)p[0]=2*BX-p[0];}
+  function leg(G,hx,hy,ph,near){
+    var h=[hx,hy],e=foot(ph),gx,gy=649-(near?0:11),fa=e[2]*A;whole(h);h[1]+=A*4*Math.sin(cat.ph*4*Math.PI);
+    gx=hx+(G===LEG.hind?34:30)+e[0]*A+(near?0:(1-A)*(G===LEG.hind?30:26));gy+=e[1]*A;if(st&&G===LEG.fore){gx+=196*st;gy-=0;}
+    if(air){var u=G===LEG.hind;gx=lerp(gx,h[0]+(u?-190:210),0.9);gy=lerp(gy,h[1]+(u?235:200),0.9);fa=u?0.75:-0.45;}
+    var d=legDef(G,h[0],h[1],gx,gy,fa);glPart(G.t,br,function(p){d(p);},{sh:near?1:0.66,rm:near?0.35:0,post:out});
   }
+  leg(LEG.hind,868,322,cat.ph+0.5,false);leg(LEG.fore,1254,304,cat.ph+0.75,false);
+  glPart('D_body',br,function(p){DEF.D_body(p,br);whole(p);},{post:out});
+  leg(LEG.hind,838,334,cat.ph,true);leg(LEG.fore,1226,316,cat.ph+0.25,true);
 }
-var cA=null;
+
+/* --- WebGL --- */
+var GL=null,NX=30,NY=34,MX=240,MY=44,MT=1504;
+function initGL(){
+  try{
+    var c=document.createElement('canvas'),g=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});if(!g)return;
+    var vs='attribute vec2 p,q;varying vec2 u;varying vec2 s;void main(){u=q;s=p;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
+    var fs='precision highp float;varying vec2 u,s;uniform sampler2D T;uniform vec3 l0,l1,rc;uniform vec2 rd,e0,e1,es;uniform float ao,wipe,eyes,pup,rm,sh,al;uniform vec2 gz;'
+      +'vec2 iris(vec2 v,vec2 c){vec2 d=(v-c)*es;float r=length(d*vec2(1.,.92));float k=pup*exp(-r*r/110.);v=c+(d*vec2(1.-k,1.-k*.35)-gz*exp(-r*r/230.))/es;return v;}'
+      +'void main(){vec2 v=u;if(eyes>.5){v=iris(v,e0);v=iris(v,e1);}'
+      +'vec4 c=texture2D(T,v);if(wipe<1.5){c*=1.-smoothstep(wipe-.012,wipe+.012,u.y);}'
+      +'float e=.4*texture2D(T,v+rd).a+.35*texture2D(T,v+rd*.6).a+.25*texture2D(T,v+rd*.25).a;'
+      +'vec3 L=mix(l0,l1,smoothstep(.15,.85,s.x))*(1.-ao*smoothstep(.34,.64,s.y))*sh;vec3 o=c.rgb*L;o+=rc*rm*(1.-e)*c.a*(.12+c.rgb*1.1);gl_FragColor=vec4(min(o,vec3(c.a)),c.a)*al;}';
+    function sh(ty,src){var o=g.createShader(ty);g.shaderSource(o,src);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o;}
+    var pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,vs));g.attachShader(pr,sh(g.FRAGMENT_SHADER,fs));g.bindAttribLocation(pr,0,'p');g.bindAttribLocation(pr,1,'q');g.linkProgram(pr);g.useProgram(pr);
+    var uv=[],ix=[];for(var j=0;j<=NY;j++)for(var i=0;i<=NX;i++)uv.push(i/NX,j/NY);
+    for(j=0;j<NY;j++)for(i=0;i<NX;i++){var a=j*(NX+1)+i;ix.push(a,a+1,a+NX+1,a+1,a+NX+2,a+NX+1);}
+    var b0=g.createBuffer(),b1=g.createBuffer(),b2=g.createBuffer();
+    g.bindBuffer(g.ARRAY_BUFFER,b1);g.bufferData(g.ARRAY_BUFFER,new Float32Array(uv),g.STATIC_DRAW);g.enableVertexAttribArray(1);g.vertexAttribPointer(1,2,g.FLOAT,false,0,0);
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,b2);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),g.STATIC_DRAW);
+    g.bindBuffer(g.ARRAY_BUFFER,b0);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+    g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    var U_={};['l0','l1','rc','rd','ao','wipe','eyes','pup','gz','rm','sh','al','e0','e1','es'].forEach(function(n){U_[n]=g.getUniformLocation(pr,n);});
+    GL={c:c,g:g,u:U_,n:ix.length,pos:new Float32Array((NX+1)*(NY+1)*2),tex:{},size:0};
+    c.addEventListener('webglcontextlost',function(e){e.preventDefault();GL=null;});
+  }catch(e){GL=null;}
+}
+function glTex(n){
+  if(GL.tex[n])return GL.tex[n];if(!ok(IM[n]))return null;var g=GL.g,o=g.createTexture();g.bindTexture(g.TEXTURE_2D,o);
+  var im=IM[n],pw=1,ph=1;while(pw<im.naturalWidth)pw*=2;while(ph<im.naturalHeight)ph*=2;var k=document.createElement('canvas');k.width=pw;k.height=ph;k.getContext('2d').drawImage(im,0,0,pw,ph); // 縮小しても粗くならないよう、2の累乗の大きさにそろえる
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,k);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+  return GL.tex[n]=o;
+}
+var curMap=null,rimD=[0,0];
+function glPart(n,br,f,o){
+  o=o||{};var tx=glTex(COAT[cat.coat].pre+n);if(!tx||o.al===0)return;var g=GL.g,P=GL.pos,k=0,p=[0,0],R=RECT[n]||[0,0,1024,1024],u=GL.u;f=f||DEF[n];
+  for(var j=0;j<=NY;j++)for(var i=0;i<=NX;i++){p[0]=R[0]+i/NX*R[2];p[1]=R[1]+j/NY*R[3];f(p,br);if(o.post)o.post(p);if(curMap)curMap(p);P[k++]=(p[0]+MX)/MT;P[k++]=(p[1]+MY)/MT;}
+  g.bindTexture(g.TEXTURE_2D,tx);g.bufferData(g.ARRAY_BUFFER,P,g.DYNAMIC_DRAW);
+  g.uniform1f(u.wipe,o.wipe==null?2:o.wipe);g.uniform1f(u.eyes,o.eye?1:0);g.uniform1f(u.rm,o.rm==null?1:o.rm);g.uniform1f(u.sh,o.sh||1);g.uniform1f(u.al,o.al==null?1:o.al);
+  var z=1024/R[2],zy=1024/R[3];g.uniform2f(u.rd,rimD[0]*(cat.pose==='D'||cat.pose==='E'?cat.dir:1)*z,rimD[1]*zy);
+  if(o.eye){var e=o.eye;g.uniform2f(u.e0,e[0],e[1]);g.uniform2f(u.e1,e[2],e[3]);g.uniform2f(u.es,e[4],e[5]);g.uniform1f(u.pup,cat.pup);g.uniform2f(u.gz,cat.lx*(unflip?-3.4:3.4),cat.ly*2.2);}
+  g.drawElements(g.TRIANGLES,GL.n,g.UNSIGNED_SHORT,0);
+}
+var EYE_B=[201/512,220/512,306/512,219/512,512,512],EYE_E=[0.319,0.505,0.654,0.503,286,245];
+/* 猫をひとつの絵に描き上げる。戻り値は画面での位置と大きさ */
+function renderCat(){
+  var P=POSE[cat.pose],S=catSize(cat.pose,cat.Y),u=S/1024,q=Math.min(1400,Math.ceil(S*MT/1024*DPR)),g=GL.g,ps=cat.pose;
+  if(Math.abs(GL.size-q)>3){GL.size=GL.c.width=GL.c.height=q;}
+  g.viewport(0,0,q,q);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
+  var br=Math.sin(t*2*Math.PI/(ps==='C'?3.6:3)),hw=P.bw*u*0.5,my=cat.Y-P.h*u*0.45,a=lightAt(cat.X-hw,my),b=lightAt(cat.X+hw,my),rim=rimLight();
+  g.uniform3fv(GL.u.l0,a);g.uniform3fv(GL.u.l1,b);g.uniform3fv(GL.u.rc,rim.c);rimD=rim.d;g.uniform1f(GL.u.ao,ps==='A'?0.12:ps==='D'?0.2:0.3);
+  var jit=purrLevel>0.05?Math.sin(t*157)*0.9*purrLevel:0;var fl=ps==='E'&&cat.dir<0,lx0=cat.lx,pl0=petLean;if(fl){cat.lx=-lx0;petLean=-pl0;}unflip=fl&&cat.lick<0.01;curMap=function(p){if(P.map)P.map(p);if(fl)p[0]=1024-p[0];p[0]+=jit;};
+  var cl=cat.closed,lid={rm:0,wipe:cl>0.98?2:(176+94*cl)/512}; // まぶたは上から下りてくる
+  if(ps==='A'){glPart('A_body',br);glPart('A_tail',br,null,{rm:0.55});}
+  else if(ps==='B'){glPart('B_tail',br);glPart('B_body',br);glPart('B_head',br,null,{eye:EYE_B,rm:0.4});if(cl>0.02)glPart('B_eyes',br,null,lid);}
+  else if(ps==='C'){glPart('C_tail',br);glPart('C_body',br);}
+  else if(ps==='D')drawD(br);
+  else{
+    var up=Math.max(cat.lick,cat.bat);glPart('E_body',br);if(up<1)glPart('E_leg',br,null,{al:1-up,rm:0.2});
+        glPart('E_head_a',br,null,{eye:EYE_E,rm:0.4});if(cl>0.02&&cat.yawn<0.5&&cat.lick<0.5)glPart('B_eyes',br,lidE,lid);
+    if(cat.lick>0.01)glPart('E_head_b',br,null,{al:cat.lick,rm:0.4});if(cat.yawn>0.01)glPart('E_head_c',br,null,{al:cat.yawn,rm:0.4});
+    if(cat.lick>0.01)glPart('E_arm',br,armE,{al:sstep(0,0.6,cat.lick),rm:0.3});else if(cat.bat>0.01)glPart('E_arm',br,armBat,{al:cat.bat,rm:0.3});
+  }
+  cat.lx=lx0;petLean=pl0;unflip=false;return {x:cat.X-(P.ax+MX)*u,y:cat.Y-(P.ay+MY)*u,s:S*MT/1024};
+}
+var cA=null,catBox=null;
+function shadowOf(ps,al){
+  var P=POSE[ps],u=catSize(ps,cat.Y)/1024,w=P.bw*u*(ps==='D'?0.72:1),s=ps==='A'?0:sky.sun,X=cat.X+(ps==='D'?cat.dir*w*0.06:0),Y=cat.Y;
+  if(cat.air||ps==='D'&&cat.act&&cat.act.k==='jump'){var h=clamp((cat.gY-cat.Y)/(150*U),0,1);softShadow(X,cat.gY,w*(0.5-0.12*h),w*0.09,0.34*al*(1-0.7*h));return;}
+  softShadow(X+w*0.1*s,Y-3*u,w*0.62,w*0.1,0.3*al);if(ps!=='D')softShadow(X,Y-8*u,w*0.47,w*0.05,0.5*al);else softShadow(X,Y-6*u,w*0.5,w*0.055,0.3*al);
+  if(ps!=='A')softShadow(X+w*0.2*(lampV>0.5?-1:sky.h>12?1:-1),Y+4*u,w*0.7,w*0.13,0.2*al);
+}
+function drawCatShadow(){if(cat.mix<1&&cat.prev)shadowOf(cat.prev.pose,1-cat.mix);shadowOf(cat.pose,cat.mix);}
+var DIM={A:[0.95,1.19],B:[0.92,0.93],C:[1.18,0.88],D:[1.45,0.99],E:[0.86,1.48]};
+function blit(b,al,sx,sy){if(!b||al<=0)return;x.save();x.globalAlpha=al;x.translate(cat.X,cat.Y);x.scale(sx,sy);x.translate(-cat.X,-cat.Y);x.drawImage(GL.c,b.x,b.y,b.s,b.s);x.restore();}
 function drawCat(){
-  if(cat.alpha<=0)return;
-  if(cat.alpha>=1){drawPose(cat.pose,cat.X,cat.Y);return;}
-  // 消える・現れるときは、別の紙に描いてから重ねる（パーツの重なりが透けないように）
-  var g=cA.getContext('2d'),m=x;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cA.width,cA.height);g.setTransform(DPR,0,0,DPR,0,0);
-  x=g;drawPose(cat.pose,cat.X,cat.Y);x=m;
-  x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=cat.alpha;x.drawImage(cA,0,0);x.restore();
+  if(!GL){var P=POSE[cat.pose],S=catSize(cat.pose,cat.Y),u=S/1024;if(cat.pose>'C')P=POSE.B,u=catSize('B',cat.Y)/1024;var pr=COAT[cat.coat].pre,im=IM[pr+P.body],hd=IM[pr+'B_head'];x.save();x.globalAlpha=0.98;if(ok(im))x.drawImage(im,cat.X-P.ax*u,cat.Y-P.ay*u,1024*u,1024*u);if(P===POSE.B&&ok(hd))x.drawImage(hd,cat.X-P.ax*u,cat.Y-P.ay*u,1024*u,1024*u);x.restore();return;}
+  var m=cat.mix;if(m>=1||!cat.prev){blit(catBox,1,1,1);return;}
+  var a=cat.prev.pose,b=cat.pose,dr=cat.dir,A=DIM[a],B=DIM[b],turn=(a==='D'||b==='D'||a===b)?0.72:1,wx=Math.sqrt(B[0]/A[0]),wy=Math.sqrt(B[1]/A[1]),e=sstep(0,0.5,m),f=sstep(0.42,1,m),dip=1-0.07*Math.sin(m*Math.PI);
+  cat.pose=a;cat.dir=cat.prev.dir;blit(renderCat(),1-sstep(0.46,0.6,m),lerp(1,wx*(a==='D'?turn*0.8:turn),e),lerp(1,wy,e)*dip);
+  cat.pose=b;cat.dir=dr;blit(renderCat(),sstep(0.36,0.5,m),lerp(1/wx*(b==='D'?turn*0.8:turn),1,f),lerp(1/wy,1,f)*dip);
 }
-function hitCat(px,py){
-  if(cat.alpha<0.5)return false;var P=POSE[cat.pose],u=catSize(cat.pose,cat.Y)/1024;
-  return Math.abs(px-cat.X)<P.bw*u*0.55&&py<cat.Y+6&&py>cat.Y-P.h*u;
+function hitCat(px,py){var P=POSE[cat.pose],u=catSize(cat.pose,cat.Y)/1024;return cat.alpha>0.5&&!cat.air&&Math.abs(px-cat.X)<P.bw*u*(cat.pose==='D'?0.42:0.55)&&py<cat.Y+6&&py>cat.Y-P.h*u;}
+/* 猫を替える。絵がそろってから切り替え、前の猫の絵はGPUから片づける */
+function useCoat(c){
+  if(cat.coat===c)return;cat.coat=c;var pre=COAT[c].pre;if(!GL)return;
+  PARTS.forEach(function(n){for(var k in COAT){var o=COAT[k].pre+n;if(COAT[k].pre!==pre&&GL.tex[o]){GL.g.deleteTexture(GL.tex[o]);delete GL.tex[o];}}});
+}
+function setCoat(c){
+  if(!COAT[c])c=S.coat='kiji';var pre=COAT[c].pre;
+  PARTS.forEach(function(n){if(!IM[pre+n])IM[pre+n]=img(pre+n);});
+  (function wait(){if(S.coat!==c)return;if(PARTS.every(function(n){return ok(IM[pre+n]);}))useCoat(c);else setTimeout(wait,120);})();
+}
+/* ---------- 窓の外 ----------
+   空・雲・町並み・電線の鳥を別の紙に描き、窓枠とカーテンの形にくり抜いてから部屋に重ねる */
+function rng(s){return function(){s=(s*16807)%2147483647;return s/2147483647;};}
+var EX=null,exG=null,TOWN=null,TINT=null,CT=null,snowAcc=0,glassDrops=[],bird={list:[],next:6,look:null};
+/* 雲：でこぼこの地図を一度だけ計算し、空の色が変わるたびに塗り直す */
+var CW=320,CH=128,cloudD=null,cloudS=null;
+function makeClouds(){
+  var r=rng(77),G=[],o,i,j;for(o=0;o<5;o++){var n=5<<o,m=3<<o,a=new Float32Array(n*(m+2));for(i=0;i<a.length;i++)a[i]=r();G.push([n,m,a]);}
+  function f(px,py){var v=0,am=0.5;for(var o=0;o<5;o++){var q=G[o],X=px*q[0],Y=py*q[1],x0=Math.floor(X),y0=Math.floor(Y),fx=X-x0,fy=Y-y0;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);var a=q[2],n=q[0],A=a[y0*n+x0%n],B=a[y0*n+(x0+1)%n],C=a[(y0+1)*n+x0%n],D=a[(y0+1)*n+(x0+1)%n];v+=am*(A+(B-A)*fx+(C-A)*fy+(A-B-C+D)*fx*fy);am*=0.52;}return v;}
+  cloudD=new Float32Array(CW*CH);cloudS=new Float32Array(CW*CH);
+  for(j=0;j<CH;j++)for(i=0;i<CW;i++)cloudD[j*CW+i]=f(i/CW,j/CH);
+  for(j=0;j<CH;j++)for(i=0;i<CW;i++){var up=0;for(o=1;o<=7;o++)up+=Math.max(0,cloudD[Math.max(0,j-o*2)*CW+(i+o)%CW]-0.46);cloudS[j*CW+i]=Math.exp(-up*2.6);}
+}
+function paintClouds(){
+  if(!cloudD)makeClouds();if(!CT){CT=document.createElement('canvas');CT.width=CW;CT.height=CH;}
+  var g=CT.getContext('2d'),im=g.createImageData(CW,CH),d=im.data,wet=raining||snowing,th=wet?0.3:0.5,a=sky.cl,b=sky.cs;
+  for(var i=0;i<CW*CH;i++){var y=(i/CW|0)/CH,v=cloudD[i]-0.10*Math.abs(y-0.5),al=sstep(th,th+0.17,v),s=clamp(cloudS[i]*1.12-0.08,0,1);d[i*4]=b[0]+(a[0]-b[0])*s;d[i*4+1]=b[1]+(a[1]-b[1])*s;d[i*4+2]=b[2]+(a[2]-b[2])*s;d[i*4+3]=al*(wet?0.96:0.93)*255;}
+  g.putImageData(im,0,0);
+}
+/* 町並み（奥・中・手前の3枚） */
+function makeTown(w,h){
+  var layers=[],r=rng(4242),walls=['#e8dfcf','#d8ccba','#cdd2d0','#ece6da','#cbbba6','#d9d5cc'],roofs=['#75839a','#8d6e5c','#6b7c78','#a06d58','#5e6a7c','#7f7a72'];
+  function layer(){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');return {c:c,g:g,win:[],roof:[]};}
+  function tree(g,x0,y0,s,co){for(var k=0;k<16;k++){var a=r()*6.28,q=Math.sqrt(r())*s;g.fillStyle=co[k%co.length];g.beginPath();g.ellipse(x0+Math.cos(a)*q,y0-s*0.8+Math.sin(a)*q*0.8,s*(0.3+r()*0.25),s*(0.26+r()*0.2),0,0,7);g.fill();}}
+  function house(l,x0,yb,bw,bh,apt){
+    var g=l.g,wc=walls[r()*walls.length|0],rc=roofs[r()*roofs.length|0],y0=yb-bh;g.fillStyle=wc;g.fillRect(x0,y0,bw,bh+h*0.1);
+    g.fillStyle='rgba(60,60,90,.17)';g.fillRect(x0+bw*0.68,y0,bw*0.32,bh+h*0.1);
+    if(apt){g.fillStyle='rgba(70,70,90,.35)';g.fillRect(x0-1,y0-h*0.008,bw+2,h*0.012);if(r()<0.6){g.fillStyle='#b9bdc0';g.fillRect(x0+bw*0.2,y0-h*0.035,bw*0.2,h*0.03);}
+      var nx=Math.max(2,Math.round(bw/(w*0.032))),ny=Math.max(2,Math.round(bh/(h*0.075)));for(var i=0;i<nx;i++)for(var j=0;j<ny;j++){var q={x:x0+bw*(i+0.22)/nx,y:y0+bh*(j+0.25)/ny,w:bw/nx*0.56,h:bh/ny*0.42,s:r(),k:r()};l.win.push(q);g.fillStyle='#8fa3b5';g.fillRect(q.x,q.y,q.w,q.h);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(q.x,q.y+q.h,q.w,Math.max(1,h*0.006));}
+      l.roof.push([[x0-1,y0],[x0+bw+1,y0]]);
+    }else{var rh=bh*(0.4+r()*0.25),ov=bw*0.09,pk=r()<0.5?0.5:0.35;g.fillStyle=rc;g.beginPath();g.moveTo(x0-ov,y0+1);g.lineTo(x0+bw*pk*0.75,y0-rh);g.lineTo(x0+bw*(1-(1-pk)*0.6),y0-rh);g.lineTo(x0+bw+ov,y0+1);g.closePath();g.fill();
+      g.strokeStyle='rgba(30,30,50,.22)';g.lineWidth=Math.max(0.6,h*0.003);for(var k=1;k<4;k++){g.beginPath();g.moveTo(x0-ov+(ov+bw*pk*0.75)*k/4,y0-rh*k/4);g.lineTo(x0+bw+ov-(ov+bw*(1-pk)*0.6)*k/4,y0-rh*k/4);g.stroke();}
+      l.roof.push([[x0-ov,y0+1],[x0+bw*pk*0.75,y0-rh],[x0+bw*(1-(1-pk)*0.6),y0-rh],[x0+bw+ov,y0+1]]);
+      var m=bw>w*0.12?3:2;for(k=0;k<m;k++){q={x:x0+bw*(k+0.28)/m,y:y0+bh*0.28,w:bw/m*0.42,h:bh*0.32,s:r(),k:r()};l.win.push(q);g.fillStyle='#f3efe6';g.fillRect(q.x-1,q.y-1,q.w+2,q.h+2);g.fillStyle='#8195a8';g.fillRect(q.x,q.y,q.w,q.h);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(q.x+q.w*0.47,q.y,Math.max(0.7,q.w*0.06),q.h);}}
+  }
+  var A=layer(),x0,i;// 奥：山並みと遠くの町
+  A.g.fillStyle='#8ea3ad';A.g.beginPath();A.g.moveTo(0,h);for(i=0;i<=60;i++){x0=i/60;A.g.lineTo(x0*w,h*(0.66-0.07*Math.sin(x0*4+0.6)-0.03*Math.sin(x0*11)-0.012*Math.sin(x0*27)));}A.g.lineTo(w,h);A.g.fill();
+  for(x0=-0.02;x0<1;){var bw=0.03+r()*0.05;house(A,x0*w,h*0.84,bw*w,h*(0.05+r()*0.13),r()<0.75);x0+=bw+0.004+r()*0.02;}
+  var B=layer();for(x0=-0.04;x0<1;){bw=0.1+r()*0.07;if(r()<0.24)tree(B.g,(x0+0.03)*w,h*0.92,h*0.065,['#6f8f68','#5f8060','#86a175']);house(B,x0*w,h*0.95,bw*w,h*(r()<0.25?0.23:0.1+r()*0.05),false);x0+=bw+0.015+r()*0.03;}
+  var C=layer(),g=C.g;for(i=0;i<7;i++)tree(g,(i/6+r()*0.05)*w,h*1.05,h*(0.07+r()*0.05),['#5b7d55','#4e6f50','#7c9a66','#698a5c']);
+  var px=w*0.8;g.strokeStyle='#5d5a58';g.lineCap='round';g.lineWidth=Math.max(1.6,w*0.011);g.beginPath();g.moveTo(px,h);g.lineTo(px,h*0.3);g.stroke();g.lineWidth=Math.max(1.2,w*0.006);[[0.35,0.075],[0.42,0.06]].forEach(function(q){g.beginPath();g.moveTo(px-w*q[1],h*q[0]);g.lineTo(px+w*q[1],h*q[0]);g.stroke();});g.fillStyle='#77787a';g.fillRect(px+w*0.008,h*0.47,w*0.03,h*0.075);
+  return {w:w,h:h,L:[A,B,C]};
+}
+function wireY(i,u){var a=[0.35,0.35,0.42][i],s=[0.0,0.03,0.02][i],v=u<0.8?(u+0.35)/1.15:(u-0.8)/0.7;return a+s*0.4+0.16*Math.pow(2*v-1,2)*-0.55+0.09;}
+function tintTown(){ // 時間帯の色と、遠くほど空の色に溶けるかすみ
+  var T=TOWN;if(!TINT||TINT.width!==T.w||TINT.height!==T.h){TINT=document.createElement('canvas');TINT.width=T.w;TINT.height=T.h;T.t=document.createElement('canvas');T.t.width=T.w;T.t.height=T.h;}
+  var G=TINT.getContext('2d'),g=T.t.getContext('2d'),wet=raining||snowing;G.clearRect(0,0,T.w,T.h);
+  T.L.forEach(function(l,i){g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,T.w,T.h);g.drawImage(l.c,0,0);
+    if(snowAcc>0.02){g.strokeStyle='rgba(248,251,255,'+Math.min(1,snowAcc*1.5)+')';g.lineJoin='round';g.lineWidth=T.h*0.022*snowAcc+0.5;l.roof.forEach(function(p){g.beginPath();p.forEach(function(q,k){k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.stroke();if(p.length>2){g.fillStyle='rgba(246,249,254,'+snowAcc*0.85+')';g.fill();}});}
+    g.globalCompositeOperation='source-atop';var e=sky.ex;g.globalCompositeOperation='multiply';g.fillStyle=rgb([e[0]*255,e[1]*255,e[2]*255]);g.fillRect(0,0,T.w,T.h);
+    g.globalCompositeOperation='destination-in';g.drawImage(l.c,0,0);
+    g.globalCompositeOperation='source-atop';g.fillStyle=rgb(mix(sky.bot,sky.top,0.25),[wet?0.72:0.5,wet?0.42:0.2,wet?0.12:0.03][i]);g.fillRect(0,0,T.w,T.h);
+    if(sky.sun>0.05){var sg=g.createLinearGradient(0,T.h*0.6,0,T.h);sg.addColorStop(0,rgb(sky.cl,0.22*sky.sun));sg.addColorStop(1,rgb(sky.cl,0));g.fillStyle=sg;g.fillRect(0,0,T.w,T.h);}
+    if(CT){g.globalCompositeOperation='source-atop';g.globalAlpha=0.13;g.drawImage(CT,0,0,CW*0.7,CH,0,0,T.w,T.h);g.globalAlpha=1;}
+    var nt=sstep(0.22,0.46,sky.dark);if(nt>0){g.globalCompositeOperation='source-over';var late=sky.h>22.5||sky.h<5.5?0.16:sky.h>17?0.55:0.3;l.win.forEach(function(q){if(q.s>late)return;var c=q.k<0.75?[255,206,128]:[226,236,255];g.fillStyle=rgb(c,nt*(i?0.95:0.8));g.fillRect(q.x,q.y,q.w,q.h);glow(g,q.x+q.w/2,q.y+q.h/2,q.w*2.6,c,nt*0.3);});}
+    G.drawImage(T.t,0,0);});
+}
+function moonAge(){return (((Date.now()/864e5)-10962.76)%29.530588+29.530588)%29.530588/29.530588;}
+function drawBird(g,b,s){ // すずめ
+  var f=b.fly?Math.sin(t*26+b.p):0,d=b.dir;g.save();g.translate(b.x,b.y-(b.fly?0:s*0.55)-(b.hop||0)*s);g.scale(d*s,s);var k=sky.ex,c=function(r,q,u){return rgb([r*k[0],q*k[1],u*k[2]]);};
+  g.fillStyle=c(112,82,58);g.beginPath();g.moveTo(-0.5,0.02);g.lineTo(-1.15,b.fly?-0.05:0.32);g.lineTo(-0.5,0.28);g.fill();g.beginPath();g.ellipse(0,0,0.66,0.46,b.fly?0:-0.35,0,7);g.fill();
+  g.fillStyle=c(226,212,192);g.beginPath();g.ellipse(0.12,0.18,0.46,0.28,-0.3,0,7);g.fill();g.fillStyle=c(126,74,46);g.beginPath();g.arc(0.52,-0.36,0.33,0,7);g.fill();g.fillStyle=c(238,228,212);g.beginPath();g.arc(0.62,-0.28,0.17,0,7);g.fill();
+  g.fillStyle=c(40,34,32);g.beginPath();g.moveTo(0.82,-0.4);g.lineTo(1.06,-0.3);g.lineTo(0.82,-0.24);g.fill();g.beginPath();g.arc(0.63,-0.42,0.06,0,7);g.fill();
+  if(b.fly){g.fillStyle=c(96,70,50);g.beginPath();g.moveTo(-0.25,-0.1);g.lineTo(-0.5-0.1*f,-1.3*f);g.lineTo(0.3,-0.08);g.fill();}else{g.fillStyle=c(92,64,44);g.beginPath();g.ellipse(-0.18,0,0.42,0.22,-0.2,0,7);g.fill();}
+  g.restore();
+}
+function updateBirds(dt,w,h){
+  var okay=sky.dark<0.24&&!raining&&!snowing;bird.next-=dt;bird.look=null;
+  if(okay&&bird.next<0&&!bird.list.length){var n=1+(Math.random()*3|0),b0=Math.random()*0.4+0.12;for(var i=0;i<n;i++)bird.list.push({u:b0+i*(0.055+Math.random()*0.03),w:Math.random()<0.7?0:1,fly:1,x:-w*0.1-i*w*0.08,y:h*(0.05+Math.random()*0.2),dir:1,p:Math.random()*6,stay:14+Math.random()*30,hopT:2+Math.random()*4});if(cat.pose==='A')twitch();chirp(2);}
+  if(!okay)bird.list.forEach(function(b){b.stay=0;});
+  bird.list=bird.list.filter(function(b){
+    if(b.fly===1){var tx=b.u*w,ty=wireY(b.w,b.u)*h;b.x+=(tx-b.x)*Math.min(1,dt*1.9)+dt*4;b.y+=(ty-b.y)*Math.min(1,dt*1.7)+Math.sin(t*5+b.p)*dt*8;if(Math.hypot(tx-b.x,ty-b.y)<3){b.fly=0;b.x=tx;b.y=ty;}}
+    else if(b.fly===2){b.vx+=dt*w*0.16*b.dir;b.vy-=dt*h*0.1;b.x+=b.vx*dt;b.y+=b.vy*dt+Math.sin(t*6+b.p)*dt*10;if(b.x<-30||b.x>w+30||b.y<-20)return false;}
+    else{b.stay-=dt;b.hopT-=dt;if(b.hopT<0){b.hopT=1.5+Math.random()*4;if(Math.random()<0.5)b.dir*=-1;b.hv=2.6;if(Math.random()<0.4)chirp(1);}if(b.hv){b.hop=(b.hop||0)+b.hv*dt;b.hv-=18*dt;if(b.hop<=0){b.hop=0;b.hv=0;}}if(b.stay<0)flyOff(b,w,h);}
+    if(cat.pose==='A'){var v=(b.y/h-0.45)*2.2;bird.look=bird.look==null?v:Math.min(bird.look,v);}
+    return true;});
+  if(!bird.list.length&&bird.next<0)bird.next=18+Math.random()*45;
+}
+function flyOff(b,w,h){b.fly=2;b.dir=Math.random()<0.6?1:-1;b.vx=b.dir*w*(0.14+Math.random()*0.1);b.vy=-h*(0.12+Math.random()*0.12);}
+function scareBirds(){if(bird.list.length){bird.list.forEach(function(b){if(b.fly!==2)setTimeout(function(){flyOff(b,EX.width/DPR,EX.height/DPR);},Math.random()*260);});chirp(3);if(cat.pose==='A')twitch();}}
+function glassRect(){var w=L.win;return {x:w.x+w.w*0.03,y:w.y+w.h*0.04,w:w.w*0.94,h:w.h*0.92};}
+function drawOutside(dt){
+  var R=glassRect(),w=R.w,h=R.h,pw=Math.round(w*DPR),ph=Math.round(h*DPR),i;
+  if(!EX){EX=document.createElement('canvas');exG=EX.getContext('2d');}
+  if(EX.width!==pw||EX.height!==ph){EX.width=pw;EX.height=ph;TOWN=null;}
+  if(!TOWN){TOWN=makeTown(pw,ph);sky.dirty=true;}
+  var sa=snowAcc;snowAcc=clamp(snowAcc+(snowing?dt/50:-dt/25),0,1);if(Math.floor(sa*20)!==Math.floor(snowAcc*20))sky.dirty=true;
+  if(sky.dirty){sky.dirty=false;paintClouds();tintTown();}
+  var g=exG;g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  var sg=g.createLinearGradient(0,0,0,h*0.85);sg.addColorStop(0,rgb(sky.top));sg.addColorStop(1,rgb(sky.bot));g.fillStyle=sg;g.fillRect(0,0,w,h);
+  var night=Math.max(0,(sky.dark-0.3)/0.25),wet=raining||snowing;
+  if(!wet&&sky.h>15.5&&sky.h<18.6||!wet&&sky.h>5.6&&sky.h<8){var ev=sky.h>12,gx=w*(ev?0.68:0.25),gy=h*0.66,gg=g.createRadialGradient(gx,gy,0,gx,gy,w*0.6),k=Math.min(1,sky.sun+0.2);gg.addColorStop(0,'rgba(255,238,190,'+0.95*k+')');gg.addColorStop(0.12,'rgba(255,205,140,'+0.6*k+')');gg.addColorStop(1,'rgba(255,170,110,0)');g.fillStyle=gg;g.fillRect(0,0,w,h);}
+  if(night>0&&!wet){
+    stars.forEach(function(s){g.fillStyle='rgba(255,252,235,'+(night*(0.35+0.4*Math.sin(t*0.9+s.p)))+')';g.beginPath();g.arc(s.x*w,s.y*h*0.85,s.p>4.8?0.95:0.55,0,7);g.fill();});
+    var a=moonAge(),mr=w*0.042,mx=w*0.7,my=h*0.17,mg=g.createRadialGradient(mx,my,mr*0.8,mx,my,mr*5);mg.addColorStop(0,'rgba(230,235,255,'+0.26*night+')');mg.addColorStop(1,'rgba(230,235,255,0)');g.fillStyle=mg;g.fillRect(0,0,w,h);
+    var cs=Math.cos(a*2*Math.PI),wx=a<0.5;g.globalAlpha=night;g.fillStyle='#fbf6e2';g.beginPath();g.arc(mx,my,mr,-Math.PI/2,Math.PI/2,!wx);g.ellipse(mx,my,Math.abs(cs)*mr,mr,0,Math.PI/2,Math.PI*1.5,wx?cs>0:cs<0);g.fill();g.globalAlpha=1; // 月の満ち欠けは今日のもの
+  }
+  // 雲は2枚を違う速さで流す
+  g.imageSmoothingEnabled=true;for(i=0;i<2;i++){var cw=w*(i?1.9:1.25),chh=h*(i?0.72:0.5),off=((t*(i?1.5:0.7)*(wet?1.8:1)+i*90)%cw);g.globalAlpha=(i?1:0.75)*(1-0.25*night);g.drawImage(CT,-off,i?-h*0.12:h*0.12,cw+0.6,chh);g.drawImage(CT,cw-off,i?-h*0.12:h*0.12,cw,chh);}g.globalAlpha=1;
+  g.drawImage(TINT,0,0,w,h);
+  g.strokeStyle=rgb([60*sky.ex[0],58*sky.ex[1],62*sky.ex[2]],0.85);g.lineWidth=Math.max(0.8,w*0.0034);for(i=0;i<3;i++){g.beginPath();for(var q=0;q<=20;q++)g[q?'lineTo':'moveTo'](q/20*w,wireY(i,q/20)*h);g.stroke();}
+  updateBirds(dt,w,h);bird.list.forEach(function(b){drawBird(g,b,w*0.021);});
+  if(raining){g.fillStyle='rgba(190,202,216,.16)';g.fillRect(0,0,w,h);g.strokeStyle='rgba(226,234,244,'+(0.5-0.2*night)+')';
+    drops.forEach(function(d,n){d.y+=d.v*dt*1.5;if(d.y>1.1){d.y=-0.12;d.x=Math.random();}g.lineWidth=n%3?0.7:1.2;g.beginPath();g.moveTo(d.x*w,d.y*h);g.lineTo(d.x*w-w*0.006,(d.y+d.l*(n%3?1:1.6))*h);g.stroke();});}
+  if(snowing){g.fillStyle='rgba(255,255,255,.9)';drops.forEach(function(d,n){var z=1+(n%4)*0.55;d.y+=d.v*dt*0.09*z;if(d.y>1.05){d.y=-0.05;d.x=Math.random();}g.globalAlpha=0.55+0.4*(n%4)/3;g.beginPath();g.arc((d.x+Math.sin(t*0.7+n)*0.025)*w,d.y*h,z*w/300+0.4,0,7);g.fill();});g.globalAlpha=1;}
+  if(raining||glassDrops.length)drawGlass(g,dt,w,h);
+  if(snowAcc>0.03){g.fillStyle='rgba(250,252,255,.95)';g.beginPath();g.moveTo(0,h);for(q=0;q<=24;q++)g.lineTo(q/24*w,h-h*0.055*snowAcc*(0.8+0.25*Math.sin(q*1.7)+0.12*Math.sin(q*3.1)));g.lineTo(w,h);g.fill();}
+  if(lampV>0.02&&night>0.1){var lg=g.createRadialGradient(w*0.9,h*0.62,0,w*0.9,h*0.62,w*0.34);lg.addColorStop(0,'rgba(255,200,130,'+0.2*lampV*night+')');lg.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=lg;g.fillRect(0,0,w,h);} // ガラスに映るランプ
+  var gl=g.createLinearGradient(0,0,w,h);gl.addColorStop(0,'rgba(255,255,255,.13)');gl.addColorStop(0.32,'rgba(255,255,255,0)');gl.addColorStop(0.5,'rgba(255,255,255,.05)');gl.addColorStop(0.62,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(0,0,w,h);
+  // 窓枠とカーテンの形をくり抜く
+  g.globalCompositeOperation='destination-out';g.save();g.translate(-R.x,-R.y);if(ok(IM.window_frame))g.drawImage(IM.window_frame,L.win.x,L.win.y,L.win.w,L.win.h);drawCurtain(g);g.restore();g.globalCompositeOperation='source-over';
+}
+function drawGlass(g,dt,w,h){ // ガラスのしずく：ふくらむと、すっと流れ落ちる
+  if(raining&&glassDrops.length<64&&Math.random()<dt*14)glassDrops.push({x:Math.random(),y:Math.random()*0.96,r:0.5+Math.random()*0.9,v:0,tr:[]});
+  glassDrops=glassDrops.filter(function(d){
+    d.r+=dt*(raining?0.055+Math.random()*0.05:-0.12);if(d.r<0.3)return false;if(d.r>1.75&&!d.v)d.v=0.02;
+    if(d.v){d.v=Math.min(0.55,d.v+dt*0.35*(0.3+Math.random()*1.4));d.y+=d.v*dt;d.x+=(Math.random()-0.5)*dt*0.02;d.r-=dt*0.12;if(Math.random()<dt*16)d.tr.push({x:d.x,y:d.y,a:1});if(d.y>1.02)return false;}
+    d.tr=d.tr.filter(function(q){q.a-=dt*0.7;if(q.a<=0)return false;g.fillStyle='rgba(235,242,250,'+0.26*q.a+')';g.beginPath();g.arc(q.x*w,q.y*h,d.r*w/420,0,7);g.fill();return true;});
+    var X=d.x*w,Y=d.y*h,r=d.r*w/200;g.fillStyle='rgba(30,44,66,.24)';g.beginPath();g.ellipse(X,Y,r,r*(d.v?1.35:1.08),0,0,7);g.fill();g.fillStyle='rgba(240,247,255,.55)';g.beginPath();g.ellipse(X+r*0.12,Y+r*0.4,r*0.6,r*0.36,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.85)';g.fillRect(X-r*0.42,Y-r*0.5,Math.max(0.7,r*0.34),Math.max(0.7,r*0.34));
+    return true;});
+}
+function drawCurtain(g){ // すそへ行くほど、ゆっくりゆれる
+  if(!ok(IM.curtain))return;var c=L.curtain,im=IM.curtain,n=26,iw=im.naturalWidth,ih=im.naturalHeight,a=1.6*U*(raining?0.5:1);
+  for(var i=0;i<n;i++){var v=i/n,q=v>0.55?0.35+(v-0.55)*2.2:v*0.6,dx=a*q*(Math.sin(t*0.55-v*2.2)+0.45*Math.sin(t*1.27-v*4));g.drawImage(im,0,ih*v,iw,ih/n+1,c.x+dx,c.y+c.h*v,c.w,c.h/n+0.7);}
+}
+
+/* ---------- 光 ----------
+   部屋の明るさの地図（1/4の細かさ）を作り、部屋の絵に掛け合わせる */
+var LM=null,lampV=0,lampU=null,SIL=null;
+function sunGeo(){var R=glassRect(),fl=H-FY,y0=FY+fl*0.05,y1=FY+fl*(0.5+0.3*(1-sky.sun)),lean=fl*(sky.h>12?0.62:-0.3)*(sky.h>16?1.35:1);return {R:R,y0:y0,y1:y1,lean:lean,p:function(u,v){return [R.x+R.w*u+lean*v+(u-0.5)*R.w*0.3*v,y0+(y1-y0)*v];}};}
+function sunPatch(g,col,al){ // 窓の格子の形の日だまり。奥（窓の下側）ほどくっきり、手前ほどぼやける
+  var G=sunGeo(),n=6;
+  for(var j=0;j<n;j++){var a=j/n*6.283,ox=Math.cos(a),oy=Math.sin(a);
+    for(var r=0;r<3;r++)for(var c=0;c<6;c++){var v0=(r+0.09)/3,v1=(r+0.93)/3,gap=c===2?0.86:0.92,u0=(c+0.09)/6,u1=(c+gap)/6,s=U*(1.2+4.2*(v0+v1)/2),A=G.p(u0,v0),B=G.p(u1,v0),C=G.p(u1,v1),D=G.p(u0,v1);
+      g.fillStyle='rgba('+col+','+(al/n*(1-0.34*(v0+v1)/2)).toFixed(4)+')';g.beginPath();g.moveTo(A[0]+ox*s,A[1]+oy*s*0.6);g.lineTo(B[0]+ox*s,B[1]+oy*s*0.6);g.lineTo(C[0]+ox*s,C[1]+oy*s*0.6);g.lineTo(D[0]+ox*s,D[1]+oy*s*0.6);g.closePath();g.fill();}}
+}
+function sunCol(){return sky.h>16?'255,168,96':sky.h<8?'255,214,160':'255,236,196';}
+function glow(g,cx,cy,r,c,a){var q=g.createRadialGradient(cx,cy,0,cx,cy,r);q.addColorStop(0,rgb(c,a));q.addColorStop(0.35,rgb(c,a*0.5));q.addColorStop(0.7,rgb(c,a*0.14));q.addColorStop(1,rgb(c,0));g.fillStyle=q;g.fillRect(cx-r,cy-r,r*2,r*2);}
+function drawLightMap(){
+  var k=4,w=Math.ceil(W/k),h=Math.ceil(H/k);if(!LM)LM=document.createElement('canvas');if(LM.width!==w||LM.height!==h){LM.width=w;LM.height=h;}
+  var g=LM.getContext('2d');g.setTransform(1/k,0,0,1/k,0,0);g.globalCompositeOperation='source-over';var a=sky.amb;g.fillStyle=rgb([a[0]*255,a[1]*255,a[2]*255]);g.fillRect(-9,-9,W+30,H+30);
+  g.globalCompositeOperation='lighter';var w_=L.win,cx=w_.x+w_.w/2,cy=w_.y+w_.h*0.6;glow(g,cx,cy,w_.w*1.15,sky.bot,0.2+0.12*(1-sky.dark));glow(g,cx,FY+(H-FY)*0.3,w_.w*1.0,sky.bot,0.12);
+  if(sky.sun>0.02){sunPatch(g,sunCol(),0.6*sky.sun);catSil(g);}
+  else if(sky.dark>0.4&&!raining&&!snowing&&lampV<0.5){sunPatch(g,'120,150,230',0.2*(1-lampV));catSil(g);} // ランプを消すと、月明かりが床に落ちる
+  if(lampV>0.01){var l=L.lamp,x0=L.lampGlow.x,y0=L.lampGlow.y,s=l.h,f=lampV*(0.4+0.6*clamp(sky.dark/0.5,0,1)),wm=[255,186,112];
+    glow(g,x0,y0,Math.max(W,H)*0.62,wm,0.5*f);glow(g,x0,l.y+l.h*0.05,s*1.25,wm,0.42*f);
+    [[-1,s*1.45,0.26],[1,s*0.95,0.26]].forEach(function(q){for(var j=0;j<8;j++){var e=0.55+j*0.15,y1=y0+q[0]*q[1],top=l.w*(q[0]<0?0.27:0.46),gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,rgb(wm,q[2]*f/8*1.5));gr.addColorStop(1,rgb(wm,0));g.fillStyle=gr;g.beginPath();g.moveTo(x0-top,y0);g.lineTo(x0+top,y0);g.lineTo(x0+top*(q[0]<0?3.4:2.3)*e,y1);g.lineTo(x0-top*(q[0]<0?3.4:2.3)*e,y1);g.fill();}});}
+  x.save();x.globalCompositeOperation='multiply';x.imageSmoothingEnabled=true;x.drawImage(LM,0,0,W,H);x.restore();
+}
+function catSil(g){ // 窓辺の猫の影が、日だまりの中に落ちる
+  if(!GL||!catBox||cat.pose!=='A'||cat.alpha<0.05)return;var G=sunGeo(),R=G.R,b=R.y+R.h,z=96;if(!SIL){SIL=document.createElement('canvas');SIL.width=SIL.height=z;}
+  g.save();g.beginPath();g.rect(0,FY,W,H-FY);g.clip(); // 影は床の上だけ
+  var s=SIL.getContext('2d'),a=sky.amb;s.globalCompositeOperation='source-over';s.clearRect(0,0,z,z);s.drawImage(GL.c,0,0,z,z);s.globalCompositeOperation='source-in';s.fillStyle=rgb([a[0]*268,a[1]*268,a[2]*272]);s.fillRect(0,0,z,z);
+  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=0.88*cat.alpha;var sy=(G.y1-G.y0)/R.h;g.transform(1,0,-G.lean/R.h,-sy,G.lean*b/R.h,G.y0+sy*b);g.drawImage(SIL,catBox.x,catBox.y,catBox.s,catBox.s);g.restore();g.restore();
+}
+function lightAt(px,py){
+  var a=sky.amb.slice(),i,l=L.lampGlow,d=Math.hypot(px-l.x,py-l.y)/(Math.max(W,H)*0.62),f=lampV*(0.4+0.6*clamp(sky.dark/0.5,0,1))*(0.68*Math.exp(-d*d*3)+0.42*Math.exp(-Math.pow(Math.hypot(px-l.x,py-L.lamp.y)/(L.lamp.h*0.95),2)*2)),w=glassRect(),q=Math.hypot(px-w.x-w.w/2,py-w.y-w.h*0.7)/(w.w*1.1),s=0.26*Math.exp(-q*q*2)*(1-sky.dark);
+  var sun=0;if(sky.sun>0.02&&py>FY){var G=sunGeo(),v=(cat.Y-G.y0)/(G.y1-G.y0),u=(px-w.x-G.lean*v)/w.w;sun=sky.sun*0.36*sstep(-0.05,0.08,u)*sstep(1.05,0.92,u)*sstep(1.25,0.9,v);}
+  var sc=sunCol().split(','),wm=[1,0.73,0.44];for(i=0;i<3;i++)a[i]=Math.min(1.12,a[i]*1.04+f*wm[i]+s*sky.bot[i]/255+sun*sc[i]/255);return a;
+}
+function rimLight(){
+  var n=1-sky.dark/0.6,c=[0,0,0],d=[0,0],i;
+  if(cat.pose==='A'){d=[-0.004,-0.03];for(i=0;i<3;i++)c[i]=sky.bot[i]/255*(0.16+0.5*clamp(n,0,1));if(sky.sun>0.1)for(i=0;i<3;i++)c[i]+=(+sunCol().split(',')[i])/255*0.3*sky.sun;}
+  else{var dx=L.lampGlow.x-cat.X,dy=L.lampGlow.y-cat.Y,q=Math.hypot(dx,dy)||1,k=lampV*0.6;d=k>0.1?[dx/q*0.026,dy/q*0.026]:[sky.h>12?-0.016:0.014,-0.024];c=k>0.1?[k,k*0.7,k*0.4]:[0.3*sky.sun+0.08*n,0.26*sky.sun+0.09*n,0.2*sky.sun+0.1*n];}
+  return {c:c,d:d};
 }
 
 /* ---------- 部屋を描く ---------- */
-var clouds=[],stars=[],drops=[];
-for(var i=0;i<5;i++)clouds.push({x:Math.random(),y:0.1+Math.random()*0.4,s:0.6+Math.random()*0.8,v:0.004+Math.random()*0.006});
-for(i=0;i<40;i++)stars.push({x:Math.random(),y:Math.random()*0.7,p:Math.random()*6});
-for(i=0;i<70;i++)drops.push({x:Math.random(),y:Math.random(),v:0.5+Math.random()*0.6,l:0.03+Math.random()*0.05});
+var stars=[],drops=[],motes=[],i;
+for(i=0;i<60;i++)stars.push({x:Math.random(),y:Math.random()*0.7,p:Math.random()*6});
+for(i=0;i<90;i++)drops.push({x:Math.random(),y:Math.random(),v:0.6+Math.random()*0.6,l:0.04+Math.random()*0.06});
+for(i=0;i<34;i++)motes.push({u:Math.random(),v:Math.random(),s:Math.random(),p:Math.random()*6.3,r:0.6+Math.random()*1.1});
 function put(im,r){if(ok(im))x.drawImage(im,r.x,r.y,r.w,r.h);}
 function putBottom(im,o){if(ok(im))x.drawImage(im,o.x-o.w/2,o.y-o.h,o.w,o.h);}
 var wallPat=null;
-function drawRoom(dt){
-  var w=L.win;
-  // 壁と床
-  // 壁（Museの壁紙を並べる）
+var RA=null,RB=null,roomKey='';
+function drawRoom(dt){ // 動かない部分は2枚に描き置きし、カーテンだけ毎回描く（スマホの発熱を抑える）
+  var n=0,d=new Date(),q;for(var k in IM)if(ok(IM[k]))n++;q=[W,H,DPR,n,d.getHours(),d.getMinutes(),d.getSeconds()/20|0].join();
+  if(q!==roomKey){roomKey=q;if(!RA){RA=document.createElement('canvas');RB=document.createElement('canvas');}
+    var m=x;[RA,RB].forEach(function(c,i){c.width=cv.width;c.height=cv.height;x=c.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);i?roomFront():roomBack();});x=m;}
+  x.drawImage(RA,0,0,W,H);drawCurtain(x);x.drawImage(RB,0,0,W,H);
+}
+function roomBack(){
+  var w=L.win,g;
   if(ok(IM.wall)){if(!wallPat)wallPat=x.createPattern(IM.wall,'repeat');x.fillStyle=wallPat;}else x.fillStyle='#e9e0d0';
   x.fillRect(0,0,W,FY);
-  // 上ほどわずかに暗く（天井からの距離）
-  var wg=x.createLinearGradient(0,0,0,FY);wg.addColorStop(0,'rgba(80,60,40,0.12)');wg.addColorStop(1,'rgba(80,60,40,0)');x.fillStyle=wg;x.fillRect(0,0,W,FY);
-  // 床（上端＝壁との境目に合わせ、はみ出す分は左右と手前を切る）
+  g=x.createLinearGradient(0,0,0,FY);g.addColorStop(0,'rgba(80,60,40,0.16)');g.addColorStop(1,'rgba(80,60,40,0)');x.fillStyle=g;x.fillRect(0,0,W,FY);
   var fh=H-FY;
   if(ok(IM.floor)){var iw=IM.floor.naturalWidth,ih=IM.floor.naturalHeight,k=Math.max(W/iw,fh/ih),dw=iw*k;x.drawImage(IM.floor,(W-dw)/2,FY,dw,ih*k);}
   else{x.fillStyle='#a87a50';x.fillRect(0,FY,W,fh);}
-  var g=x.createLinearGradient(0,FY,0,H);g.addColorStop(0,'rgba(60,35,15,0.10)');g.addColorStop(1,'rgba(60,35,15,0.22)');x.fillStyle=g;x.fillRect(0,FY,W,fh);
-  x.fillStyle='#cdbda5';x.fillRect(0,FY-7*U,W,7*U); // 幅木
-  // 窓の外（ガラスの範囲）
-  var gx=w.x+w.w*0.03,gy=w.y+w.h*0.04,gw=w.w*0.94,gh=w.h*0.92;
-  x.save();x.beginPath();x.rect(gx,gy,gw,gh);x.clip();
-  var sg=x.createLinearGradient(0,gy,0,gy+gh);sg.addColorStop(0,rgb(sky.top));sg.addColorStop(1,rgb(sky.bot));
-  x.fillStyle=sg;x.fillRect(gx,gy,gw,gh);
-  var night=Math.max(0,(sky.dark-0.3)/0.25);
-  if(night>0&&!raining&&!snowing){
-    stars.forEach(function(s){x.fillStyle='rgba(255,255,235,'+(night*(0.4+0.4*Math.sin(t*0.8+s.p)))+')';x.fillRect(gx+s.x*gw,gy+s.y*gh*0.6,1.5,1.5);});
-    E(gx+gw*0.74,gy+gh*0.2,gw*0.045,gw*0.045,0,'rgba(250,245,220,'+night+')');
-  }
-  var cl=raining||snowing?0.55:Math.max(0,1-night)*0.85;
-  clouds.forEach(function(c){c.x+=c.v*dt*(raining?1.6:1);if(c.x>1.3)c.x=-0.3;
-    var cx=gx+c.x*gw,cy=gy+c.y*gh*0.8,r=gw*0.07*c.s;
-    x.fillStyle=raining||snowing?'rgba(170,175,185,'+cl+')':'rgba(255,255,255,'+cl+')';
-    x.beginPath();x.arc(cx,cy,r,0,7);x.arc(cx+r*0.9,cy+r*0.2,r*0.8,0,7);x.arc(cx-r*0.9,cy+r*0.25,r*0.7,0,7);x.fill();});
-  x.fillStyle=rgb(mix(sky.bot,[60,62,72],0.5));
-  var rb=gy+gh;x.beginPath();x.moveTo(gx,rb);
-  [[0,0.8],[0.16,0.8],[0.16,0.72],[0.34,0.72],[0.34,0.84],[0.55,0.84],[0.55,0.68],[0.72,0.68],[0.72,0.78],[1,0.78]].forEach(function(p){x.lineTo(gx+p[0]*gw,gy+p[1]*gh);});
-  x.lineTo(gx+gw,rb);x.closePath();x.fill();
-  if(night>0.3){x.fillStyle='rgba(255,210,130,'+(night*0.8)+')';[[0.42,0.88],[0.6,0.74],[0.84,0.84]].forEach(function(p){x.fillRect(gx+p[0]*gw,gy+p[1]*gh,gw*0.022,gw*0.026);});}
-  if(raining){x.strokeStyle='rgba(220,230,240,0.55)';x.lineWidth=1;
-    drops.forEach(function(d){d.y+=d.v*dt;if(d.y>1.1){d.y=-0.1;d.x=Math.random();}
-      x.beginPath();x.moveTo(gx+d.x*gw,gy+d.y*gh);x.lineTo(gx+d.x*gw-1.5,gy+(d.y+d.l)*gh);x.stroke();});}
-  if(snowing){x.fillStyle='rgba(255,255,255,0.85)';
-    drops.forEach(function(d,i){d.y+=d.v*dt*0.12;if(d.y>1.05){d.y=-0.05;d.x=Math.random();}
-      x.beginPath();x.arc(gx+(d.x+Math.sin(t*0.8+i)*0.02)*gw,gy+d.y*gh,1.2+(i%3)*0.7,0,7);x.fill();});}
-  x.restore();
+  g=x.createLinearGradient(0,FY,0,H);g.addColorStop(0,'rgba(50,28,12,0.26)');g.addColorStop(0.1,'rgba(60,35,15,0.10)');g.addColorStop(1,'rgba(60,35,15,0.24)');x.fillStyle=g;x.fillRect(0,FY,W,fh);
+  g=x.createLinearGradient(0,FY-8*U,0,FY);g.addColorStop(0,'#e2d5c0');g.addColorStop(0.25,'#d6c7ae');g.addColorStop(1,'#b7a488');x.fillStyle=g;x.fillRect(0,FY-8*U,W,8*U);x.fillStyle='rgba(60,40,20,.35)';x.fillRect(0,FY-1,W,1.6);
+  // 壁に落ちるやわらかい影（窓・棚・時計・ランプ）
+  boxShadow(w.x-2*U,w.y+4*U,w.w+6*U,w.h+6*U,9*U,0.24);boxShadow(L.shelf.x+4*U,L.shelf.y+L.shelf.h*0.72,L.shelf.w*0.94,L.shelf.h*0.34,7*U,0.22);softShadow(L.clock.x+3*U,L.clock.y+5*U,L.clock.r*1.16,L.clock.r*1.14,0.34);
   put(IM.window_frame,w);
-  put(IM.window_sill,L.sillR);
-  // カーテンレール：窓の幅いっぱいに通す
+  boxShadow(L.sillR.x+3*U,L.sillR.y+L.sillR.h*0.8,L.sillR.w,L.sillR.h*0.55,8*U,0.3);put(IM.window_sill,L.sillR);
   var cr=L.curtain,ry=cr.y+cr.h*0.0135,rt=Math.max(2.5,cr.h*0.016),rx0=cr.x+cr.w*0.05,rx1=w.x+w.w*1.06;
-  var rg=x.createLinearGradient(0,ry-rt/2,0,ry+rt/2);rg.addColorStop(0,'#b98a5e');rg.addColorStop(0.5,'#8c603d');rg.addColorStop(1,'#5e3e26');
-  x.fillStyle=rg;x.fillRect(rx0,ry-rt/2,rx1-rx0,rt);
+  x.fillStyle='rgba(50,30,15,.16)';x.fillRect(rx0,ry+rt*1.4,rx1-rx0,rt);
+  g=x.createLinearGradient(0,ry-rt/2,0,ry+rt/2);g.addColorStop(0,'#b98a5e');g.addColorStop(0.5,'#8c603d');g.addColorStop(1,'#5e3e26');
+  x.fillStyle=g;x.fillRect(rx0,ry-rt/2,rx1-rx0,rt);
   [-1,1].forEach(function(sd){var ex=sd<0?rx0:rx1;x.fillStyle='#7a5333';x.beginPath();x.arc(ex,ry,rt*1.1,0,7);x.fill();});
-  put(IM.curtain,L.curtain);
-  // 棚と時計（針は本物の時刻）
+  boxShadow(cr.x+cr.w*0.2,cr.y+cr.h*0.1,cr.w*0.62,cr.h*0.86,9*U,0.16);
+}
+function roomFront(){
+  var l=L.lamp;
   put(IM.shelf_books,L.shelf);
   var ck=L.clock;if(ok(IM.wall_clock))x.drawImage(IM.wall_clock,ck.x-ck.r,ck.y-ck.r,ck.r*2,ck.r*2);
   var d=new Date(),hh=d.getHours()%12+d.getMinutes()/60,mm=d.getMinutes()+d.getSeconds()/60;
@@ -361,42 +760,33 @@ function drawRoom(dt){
   x.lineWidth=Math.max(1.6,ck.r*0.07);x.beginPath();x.moveTo(ck.x,ck.y);x.lineTo(ck.x+Math.sin(hh/12*6.283)*ck.r*0.36,ck.y-Math.cos(hh/12*6.283)*ck.r*0.36);x.stroke();
   x.lineWidth=Math.max(1,ck.r*0.045);x.beginPath();x.moveTo(ck.x,ck.y);x.lineTo(ck.x+Math.sin(mm/60*6.283)*ck.r*0.56,ck.y-Math.cos(mm/60*6.283)*ck.r*0.56);x.stroke();
   // 床の家具（奥から順に）
-  put(IM.rug_round,{x:L.rug.x-L.rug.w/2,y:L.rug.y-L.rug.h/2,w:L.rug.w,h:L.rug.h});
-  softShadow(L.plant.x,L.plant.y-2*U,L.plant.w*0.34,L.plant.w*0.08,0.3);putBottom(IM.plant,L.plant);
-  softShadow(L.lamp.x,L.lamp.y-2*U,L.lamp.w*0.5,L.lamp.w*0.1,0.3);putBottom(IM.floor_lamp,L.lamp);
-  softShadow(L.cushion.x,L.cushion.y+L.cushion.h*0.3,L.cushion.w*0.48,L.cushion.h*0.16,0.25);
+  softShadow(L.rug.x,L.rug.y+3*U,L.rug.w*0.52,L.rug.h*0.53,0.3);put(IM.rug_round,{x:L.rug.x-L.rug.w/2,y:L.rug.y-L.rug.h/2,w:L.rug.w,h:L.rug.h});
+  softShadow(L.plant.x+4*U,L.plant.y-1*U,L.plant.w*0.4,L.plant.w*0.1,0.45);putBottom(IM.plant,L.plant);
+  softShadow(l.x,l.y-1*U,l.w*0.52,l.w*0.12,0.34);putBottom(IM.floor_lamp,l);
+  softShadow(L.cushion.x,L.cushion.y+L.cushion.h*0.3,L.cushion.w*0.54,L.cushion.h*0.22,0.42);
   put(IM.cushion,{x:L.cushion.x-L.cushion.w/2,y:L.cushion.y-L.cushion.h/2,w:L.cushion.w,h:L.cushion.h});
-  drawSun(gx,gw);
 }
-/* 窓から差す光：窓の格子の形のまま床に落とし、奥ほど濃く手前ほど淡く。床や家具を明るくする重ね方にする */
-function drawSun(gx,gw){
-  if(sky.sun<0.02)return;
-  var fl=H-FY,y0=FY+fl*0.06,y1=FY+fl*(0.42+0.25*(1-sky.sun)),lean=fl*(sky.h>12?0.5:-0.2)*(sky.h>16?1.4:1);
-  var warm=sky.h>16?'255,170,90':'255,236,190',a=0.5*sky.sun;
-  x.save();x.globalCompositeOperation='soft-light';
-  for(var layer=0;layer<3;layer++){ // ふちをぼかすため、少しずつ広げて重ねる
-    var sp=(layer-1)*3*U,al=a*(layer===1?0.6:0.35);
-    var g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba('+warm+','+al+')');g.addColorStop(1,'rgba('+warm+',0)');
-    x.fillStyle=g;
-    for(var c=0;c<6;c++)for(var r=0;r<3;r++){
-      var u0=(c+0.08)/6,u1=(c+0.92)/6,v0=(r+0.08)/3,v1=(r+0.92)/3;
-      var p=function(uu,vv){var yy=y0+(y1-y0)*vv;return [gx+gw*uu+lean*vv+(uu-0.5)*gw*0.35*vv,yy];};
-      var A=p(u0,v0),B=p(u1,v0),C=p(u1,v1),D=p(u0,v1);
-      x.beginPath();x.moveTo(A[0]-sp,A[1]-sp);x.lineTo(B[0]+sp,B[1]-sp);x.lineTo(C[0]+sp,C[1]+sp);x.lineTo(D[0]-sp,D[1]+sp);x.closePath();x.fill();
-    }
-  }
-  x.restore();
+function boxShadow(a,b,w,h,r,al){ // ふちのぼけた四角い影
+  x.save();x.shadowColor='rgba(45,28,14,'+al+')';x.shadowBlur=r*DPR;x.shadowOffsetX=5000;x.fillStyle='#000';x.fillRect(a-5000/DPR,b,w,h);x.restore();
 }
-function drawLight(){
-  // 時間帯の暗さ → ランプの灯り
-  if(sky.dark>0.01){x.fillStyle='rgba(18,20,40,'+sky.dark+')';x.fillRect(0,0,W,H);}
-  if(sky.lamp>0.02){
-    x.globalCompositeOperation='lighter';
-    var R=Math.max(W,H)*0.55,g=x.createRadialGradient(L.lampGlow.x,L.lampGlow.y,0,L.lampGlow.x,L.lampGlow.y,R);
-    g.addColorStop(0,'rgba(255,190,110,'+(0.42*sky.lamp)+')');g.addColorStop(0.35,'rgba(255,160,80,'+(0.16*sky.lamp)+')');g.addColorStop(1,'rgba(255,150,70,0)');
-    x.fillStyle=g;x.fillRect(0,0,W,H);
-    x.globalCompositeOperation='source-over';
-  }
+function drawGlows(dt){
+  // 窓からの光の帯と、その中をただようほこり
+  if(sky.sun>0.05){var G=sunGeo(),R=G.R,c=sunCol(),A=G.p(0,0.05),B=G.p(1,0.05),C=G.p(1,1),D=G.p(0,1),gr=x.createLinearGradient(0,R.y+R.h*0.5,0,G.y1),a0=0.034*sky.sun;gr.addColorStop(0,'rgba('+c+',0)');gr.addColorStop(0.3,'rgba('+c+','+a0+')');gr.addColorStop(1,'rgba('+c+',0)');
+    x.save();x.globalCompositeOperation='screen';x.fillStyle=gr;for(var k=0;k<6;k++)for(var j=0;j<4;j++){var e=0.012*j,a=k/6+0.02+e*0.4,b=(k+1)/6-0.02-e*0.4,p=G.p(b+e,1),q=G.p(a-e,1);x.beginPath();x.moveTo(R.x+R.w*a,R.y);x.lineTo(R.x+R.w*b,R.y);x.lineTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.fill();}
+    sunPatch(x,c,0.13*sky.sun);
+    motes.forEach(function(m){m.v+=dt*0.008;m.u+=Math.sin(t*0.3+m.p)*dt*0.008;if(m.v>1){m.v=0;m.u=Math.random();}var s=m.v,f=G.p(m.u,m.s),X=R.x+R.w*m.u+(f[0]-R.x-R.w*m.u)*s,Y=R.y+R.h*(1-m.s)+(f[1]-R.y-R.h*(1-m.s))*s+Math.sin(t*0.5+m.p)*4;
+      x.fillStyle='rgba('+c+','+(sky.sun*Math.sin(s*3.14)*(0.35+0.4*Math.max(0,Math.sin(t*0.8+m.p*3)))).toFixed(3)+')';x.beginPath();x.arc(X,Y,m.r*Math.max(0.8,U),0,7);x.fill();});
+    x.restore();}
+  if(lampV>0.01){var l=L.lamp,im=IM.floor_lamp;x.save();if(ok(im)){x.globalAlpha=0.95*lampV*clamp(sky.dark*2.4,0.35,1);x.drawImage(im,0,0,im.naturalWidth,im.naturalHeight*0.268,l.x-l.w/2,l.y-l.h,l.w,l.h*0.268);}x.globalAlpha=1;x.globalCompositeOperation='screen';
+    glow(x,L.lampGlow.x,L.lampGlow.y,l.w*1.5,[255,176,92],0.5*lampV*clamp(sky.dark*2,0.3,1));glow(x,L.lampGlow.x,L.lampGlow.y+l.h*0.02,l.w*0.5,[255,226,170],0.55*lampV*clamp(sky.dark*2,0.3,1));x.restore();}
+  var v=x.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.45,W/2,H*0.5,Math.hypot(W,H)*0.62);v.addColorStop(0,'rgba(20,12,10,0)');v.addColorStop(1,'rgba(20,12,10,0.3)');x.fillStyle=v;x.fillRect(0,0,W,H);
+}
+function drawScene(dt){
+  var want=lampU==null?sky.lamp:lampU;lampV+=(want-lampV)*Math.min(1,dt*7);
+  catBox=GL&&cat.alpha>0?renderCat():null;
+  drawOutside(dt);drawRoom(dt);drawCatShadow();drawLightMap();
+  var R=glassRect();x.drawImage(EX,R.x,R.y,R.w,R.h);
+  drawCat();drawToy();drawGlows(dt);
 }
 
 /* ---------- 音（その場で合成） ---------- */
@@ -447,13 +837,41 @@ function startAudio(){
   var bg=ac.createGain();bg.gain.value=0.07;bs.connect(bl);bl.connect(bg);bg.connect(master);bs.start();
   startBGM();
 }
-function updateAudio(){
+var purrLevel=0,rubG=null,stepN=0;
+function updateAudio(dt){
+  var want=cat.alpha>0.5?Math.max(cat.purrUntil>t&&cat.pose!=='D'?0.6:0,pet.p>0.25?0.35+0.45*Math.min(1,pet.p):0):0;
+  purrLevel+=(want-purrLevel)*Math.min(1,dt*1.5);
+  petLean+=((pet.on?clamp((pet.x-cat.X)/(catBase()*0.5),-1,1):Math.sin(t*0.9)*0.3)-petLean)*Math.min(1,dt*4);
   if(!ac)return;
-  var want=(cat.purrUntil>t&&cat.pose==='B'&&cat.alpha>0.5)?0.6:0;
+  if(!rubG){var rb=ac.createBufferSource(),rf=ac.createBiquadFilter();rb.buffer=noiseBuf(3,false);rb.loop=true;rf.type='bandpass';rf.frequency.value=2600;rf.Q.value=0.6;rubG=ac.createGain();rubG.gain.value=0;rb.connect(rf);rf.connect(rubG);rubG.connect(master);rb.start();}
+  rubG.gain.setTargetAtTime(pet.on?Math.min(0.13,pet.sp*0.012):0,ac.currentTime,0.06);
+  // 足音：足が地面につくたびに
+  if(cat.pose==='D'&&cat.amp>0.3){var st=Math.floor(cat.ph*4);if(st!==stepN){stepN=st;blip(170+Math.random()*30,75,ac.currentTime+0.005,0.055,0.13*cat.amp,'sine',clamp((cat.X/W-0.5)*1.4,-1,1));}}
   purrG.gain.setTargetAtTime(want,ac.currentTime,want?0.8:1.5);
   rainG.gain.setTargetAtTime(raining?0.12:0,ac.currentTime,1.5);
 }
 
+
+/* 小さな物音：スイッチ、足音と鈴、すずめ */
+function blip(f0,f1,at,len,v,type,pan){
+  if(!ac||ac.state!=='running')return;var o=ac.createOscillator(),g=ac.createGain(),n=g;o.type=type||'sine';o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+len);
+  g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(v,at+Math.min(0.01,len*0.2));g.gain.exponentialRampToValueAtTime(0.0001,at+len);o.connect(g);if(ac.createStereoPanner){n=ac.createStereoPanner();n.pan.value=pan||0;g.connect(n);}n.connect(master);o.start(at);o.stop(at+len+0.02);
+}
+function switchSnd(on){if(!ac)return;var a=ac.currentTime+0.005;blip(on?2100:1500,on?900:700,a,0.018,0.5,'square');blip(on?1700:1200,600,a+0.05,0.014,0.3,'square');}
+function thud(v){if(!ac)return;var a=ac.currentTime+0.005,p=clamp((cat.X/W-0.5)*1.4,-1,1);blip(125,52,a,0.13,v*0.8,'sine',p);blip(300,120,a,0.03,v*0.25,'triangle',p);}
+/* 猫の声：声帯の音（のこぎり波）を、口の形（2つの共鳴）に通す。f＝高さの変化、w＝口の開き方の変化 */
+function voiceCat(f,w,len,v,flut){
+  if(!ac||ac.state!=='running')return;var a=ac.currentTime+0.02,o=ac.createOscillator(),g=ac.createGain(),b1=ac.createBiquadFilter(),b2=ac.createBiquadFilter(),g2=ac.createGain(),n=f.length-1,i;o.type='sawtooth';
+  f.forEach(function(z,i){o.frequency[i?'linearRampToValueAtTime':'setValueAtTime'](z,a+len*i/n);});b1.type=b2.type='bandpass';b1.Q.value=4;b2.Q.value=6;
+  w.forEach(function(z,i){var q=a+len*i/(w.length-1);b1.frequency[i?'linearRampToValueAtTime':'setValueAtTime'](z,q);b2.frequency[i?'linearRampToValueAtTime':'setValueAtTime'](z*2.3,q);});
+  g.gain.setValueAtTime(0.0001,a);g.gain.exponentialRampToValueAtTime(v,a+len*0.22);g.gain.setValueAtTime(v,a+len*0.55);g.gain.exponentialRampToValueAtTime(0.0001,a+len);g2.gain.value=0.45;
+  o.connect(b1);o.connect(b2);b1.connect(g);b2.connect(g2);g2.connect(g);g.connect(master);
+  if(flut){var l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=flut;lg.gain.value=v*0.5;l.connect(lg);lg.connect(g.gain);l.start(a);l.stop(a+len);}o.start(a);o.stop(a+len+0.05);
+}
+function trill(){var k=0.94+Math.random()*0.14;voiceCat([330*k,400*k,560*k],[500,700,900],0.36,0.30,27);} // 「ンルル」：あいさつの声
+function meow(){var k=0.92+Math.random()*0.16;voiceCat([470*k,640*k,610*k,430*k],[520,1050,980,560],0.62,0.34);}
+function yawnSnd(){setTimeout(function(){voiceCat([620,560,360],[700,900,500],0.7,0.10);},700);}
+function chirp(n){if(!ac)return;var a=ac.currentTime+0.05;for(var i=0;i<n;i++){var b=a+i*(0.16+Math.random()*0.12),f=3300+Math.random()*900;blip(f,f*1.25,b,0.05,0.035,'sine',-0.2);blip(f*1.25,f*0.8,b+0.05,0.06,0.03,'sine',-0.2);}}
 
 /* ---------- BGM（その場で作曲する） ----------
    天気と時間帯で「和音の進み方・使う音・音色・速さ」を切り替える。
@@ -535,11 +953,11 @@ function schedBGM(){
 var lastTs=0,entered=false;
 function frame(ts){
   var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;t+=dt;
-  var h=hourNow();if(Math.abs(h-skyH)>0.002||raining+'/'+snowing!==sky.r){calcSky(h);skyH=h;sky.r=raining+'/'+snowing;}
-  if(entered)updateCat(dt);
+  var h=hourNow();if(Math.abs(h-skyH)>0.02||raining+'/'+snowing!==sky.r){calcSky(h);skyH=h;sky.r=raining+'/'+snowing;}
+  updateCat(entered?dt:0);
   updateEyes(dt);
-  drawRoom(dt);drawCat();drawLight();
-  updateAudio();
+  drawScene(dt);
+  updateAudio(dt);
   requestAnimationFrame(frame);
 }
 
@@ -552,21 +970,39 @@ document.addEventListener('visibilitychange',function(){
 
 /* ---------- 操作 ---------- */
 document.getElementById('enterBtn').addEventListener('click',function(e){
-  e.stopPropagation();entered=true;startAudio();keepAwake();
+  e.stopPropagation();if(entered)return;entered=true;enterAt=Date.now();startAudio();keepAwake();
   document.getElementById('start').classList.add('hide');
 });
 var panel=document.getElementById('panel'),hideT=0;
 function showPanel(){panel.classList.add('show');panel.setAttribute('aria-hidden','false');bump();}
 function hidePanel(){panel.classList.remove('show');panel.setAttribute('aria-hidden','true');clearTimeout(hideT);}
 function bump(){clearTimeout(hideT);hideT=setTimeout(hidePanel,5000);}
+/* 猫をなでる／指を目で追う。タップは、猫＝まばたき、ランプ＝スイッチ、窓＝鳥が飛び立つ、ほか＝設定 */
+var down=null,enterAt=0; // 入口ボタンの二度押しが、部屋へのタップにならないようにする
+function pt(e){return [e.clientX,e.clientY];}
+cv.addEventListener('pointerdown',function(e){
+  if(!entered||Date.now()-enterAt<900)return;down={x:e.clientX,y:e.clientY,m:0,cat:hitCat(e.clientX,e.clientY)};pet.x=e.clientX;pet.y=e.clientY;pet.on=down.cat;if(pet.said&&t-pet.said>12)pet.said=0;if(!down.cat){toy.x=toy.px=e.clientX;toy.y=toy.py=e.clientY;}try{cv.setPointerCapture(e.pointerId);}catch(_){}
+});
+cv.addEventListener('pointermove',function(e){
+  if(!entered)return;var over=hitCat(e.clientX,e.clientY);if(!over){eye.x=e.clientX;eye.y=e.clientY;eye.until=t+2.5;}
+  cv.style.cursor=over?'grab':'';if(!down)return;var d=Math.hypot(e.clientX-pet.x,e.clientY-pet.y);down.m+=d;pet.x=e.clientX;pet.y=e.clientY;
+  if(!down.cat&&down.m>16){if(!toy.on){toy.hx=e.clientX;toy.hy=e.clientY-30;}toy.on=true;toy.x=e.clientX;toy.y=e.clientY;return;} // 床をなぞると、猫じゃらし
+  if(over){pet.on=true;var k=Math.min(d,40)/(620*Math.max(0.7,U));pet.p=Math.min(1,pet.p+k);pet.sum+=Math.min(d,40)/(150*U);pet.sp=Math.max(pet.sp,Math.min(d,30));if(!pet.said&&pet.p>0.12){pet.said=t;if(cat.pose!=='C'&&Math.random()<0.7)trill();}if(cat.pose==='C'&&Math.random()<0.012)twitch();}
+});
+['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(){pet.on=false;toy.on=false;setTimeout(function(){down=null;},0);});});
+function inRect(px,py,r){return px>r.x&&px<r.x+r.w&&py>r.y&&py<r.y+r.h;}
 cv.addEventListener('click',function(e){
-  if(!entered)return;
-  if(hitCat(e.clientX,e.clientY)){
+  if(!entered||Date.now()-enterAt<900)return;if(down&&down.m>14)return; // なでたときは、タップ扱いにしない
+  var px=e.clientX,py=e.clientY,l=L.lamp;
+  if(hitCat(px,py)){
     hidePanel();
-    if(cat.pose==='B'){if(!cat.slowT){cat.dozeUntil=0;cat.slowT=t+0.3;purrFor(9+Math.random()*4);}} // ゆっくりまばたき＝「敵じゃないよ」の合図
-    else cat.flick=1;
+    if(cat.pose==='B'||cat.pose==='E'){if(!cat.slowT){cat.dozeUntil=0;cat.slowT=t+0.3;if(cat.pose==='E'&&Math.random()<0.6)meow();else purrFor(9+Math.random()*4);}} // ゆっくりまばたき＝「敵じゃないよ」の合図
+    else{cat.flick=1;twitch();}
     return;
   }
+  if(inRect(px,py,{x:l.x-l.w*0.62,y:l.y-l.h*1.03,w:l.w*1.24,h:l.h*0.9})){lampU=lampV>0.5?0:1;switchSnd(lampU);if(cat.pose!=='C')twitch();hidePanel();return;}
+  if(bird.list.length&&inRect(px,py,glassRect())){scareBirds();hidePanel();return;}
+  eye.x=px;eye.y=py;eye.until=t+3;
   panel.classList.contains('show')?hidePanel():showPanel();
 });
 ['pointerdown','input','change'].forEach(function(ev){panel.addEventListener(ev,bump);});
@@ -583,7 +1019,8 @@ vol.addEventListener('input',function(){S.vol=+vol.value;syncOut();save();if(mas
   bs.forEach(function(b){b.addEventListener('click',function(){
     S[k]=b.dataset.v;sync();save();
     if(k==='weather')applyWeather();
-    skyH=-1;
+    if(k==='coat'){setCoat(S.coat);return;}
+    lampU=null;skyH=-1;
   });});
 });
 
@@ -594,8 +1031,8 @@ document.getElementById('locBtn').addEventListener('click',function(){
   },function(){},{timeout:10000,maximumAge:3600000});
 });
 applyWeather();
-if(location.hash==='#debug')window.__neko={cat:cat,S:S,place:placeAt,L:L,bgm:bgm,mood:function(){return moodNow();},nodes:function(){return {ac:ac,rain:rainG,purr:purrG,master:master,purrOn:function(){purrFor(60);}};}};
-calcSky(hourNow());resize();placeAt('sill');
+if(location.hash==='#debug')window.__neko={toy:toy,go:function(q){interrupt(q);},plan:plan,coat:function(c){S.coat=c;setCoat(c);},step:function(n){for(var i=0;i<n;i++){t+=1/60;updateCat(1/60);updateEyes(1/60);}},pet:pet,eye:eye,bird:bird,sky:function(){return sky;},lamp:function(v){lampU=v;},snow:function(v){snowAcc=v;sky.dirty=true;},gl:function(){return !!GL;},cat:cat,S:S,place:placeAt,L:L,bgm:bgm,mood:function(){return moodNow();},nodes:function(){return {ac:ac,rain:rainG,purr:purrG,master:master,purrOn:function(){purrFor(60);}};}};
+calcSky(hourNow());resize();placeAt('sill');lampV=sky.lamp;initGL();cat.q=[{k:'stay',d:14+Math.random()*10}];cat.act=null;setCoat(S.coat);
 requestAnimationFrame(frame);
 })();
 </script>
