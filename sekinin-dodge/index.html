@@ -354,6 +354,8 @@ function stopBgm(keepPos){
   }
   if(!keepPos)bgmOffset=0;
 }
+// 別のタブやアプリに移っている間は音を止める
+document.addEventListener('visibilitychange',()=>{if(!actx)return;try{document.hidden?actx.suspend():actx.resume();}catch(e){}});
 function se(n){
   if(!actx||!SND[n])return;
   const src=actx.createBufferSource();src.buffer=SND[n].buf;

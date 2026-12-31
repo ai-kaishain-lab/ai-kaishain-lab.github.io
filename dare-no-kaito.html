@@ -249,7 +249,10 @@ const MODES = {
 };
 const S = { mode:"basic", hits:new Set(), players:[], rounds:3, round:0, topic:"", used:new Set(), turn:0, answers:[], order:[], idx:0, stars:{} };
 const $ = id => document.getElementById(id);
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); window.scrollTo(0,0); }
+// 画面が替わった直後は少しだけ押せなくする。二度押しで次の画面のボタンまで押してしまうのを防ぐ
+let lockTo=0;
+document.addEventListener('click',e=>{ if(Date.now()<lockTo){ e.preventDefault(); e.stopPropagation(); } },true);
+function show(id){ lockTo=Date.now()+400; document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); window.scrollTo(0,0); }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function esc(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 

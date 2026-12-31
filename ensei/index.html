@@ -221,7 +221,7 @@ const MODES = [
    東海道新幹線は2027年7月1日購入分から値上げ予定なので、そのころ見直す */
 const SHIN_FARE = {
   "東京|名古屋":11300, "東京|京都":14170, "東京|大阪":14720, "東京|神戸":15490, "東京|岡山":17770,
-  "東京|広島":19760, "東京|福岡":23390, "東京|仙台":11630, "東京|金沢":14600, "大阪|岡山":6460, "大阪|広島":10950
+  "東京|広島":19760, "東京|福岡":23810, "東京|仙台":11630, "東京|金沢":14600, "大阪|岡山":6460, "大阪|広島":10950
 };
 /* 東京駅とほぼ同じ運賃で考えてよい周辺の都市 */
 const SAME_AS = { "さいたま":"東京", "千葉・幕張":"東京", "横浜":"東京" };
@@ -229,7 +229,7 @@ function shinFare(km){
   const k = c => SAME_AS[c] || c;
   const a = k(S.from), b = k(S.to);
   const f = SHIN_FARE[a+"|"+b] || SHIN_FARE[b+"|"+a];
-  if (f) return { v: f, src: "定価" };
+  if (f) return { v: f, src: SAME_AS[S.from] || SAME_AS[S.to] ? "東京駅からの定価" : "定価" };
   // 表にない区間は、表の区間から求めたざっくりの式で
   const rail = km * 1.06;
   return { v: Math.round((rail < 550 ? 2800 + 21.5*rail : 14700 + 14.2*(rail-550)) / 100) * 100, src: "距離から推計" };
@@ -368,7 +368,7 @@ function why(best, list){
   const d = best.total - cheapest.total;
   const dh = Math.round((cheapest.h - best.h)*10)/10;
   const dS = Math.round(cheapest.strain) - Math.round(best.strain);
-  const gains = [dh > 0 ? `片道 ${dh}時間 早く` : "", dS > 0 ? `体のきつさが ${dS} 段 軽い` : ""].filter(Boolean).join("、");
+  const gains = [dh > 0 ? `片道 ${dh}時間 早く${dS > 0 ? "着き" : "着く"}` : "", dS > 0 ? `体のきつさが ${dS} 段 軽い` : ""].filter(Boolean).join("、");
   return `${cheapest.m.name}より ${yen(d)}円 高いけれど、${gains || "総合的にバランスがいい"}。`;
 }
 const pipsHTML = s => { const n = Math.round(s); return `<span class="pips" aria-label="体のきつさ ${n}/5">${[1,2,3,4,5].map(i => `<i class="${i<=n?"on":""}"></i>`).join("")}</span>`; };
@@ -518,10 +518,10 @@ if ("IntersectionObserver" in window) {
 $("peekBtn").addEventListener("click", () => $("ticketCard").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
 
 /* ===== イベント ===== */
-function routeChanged(){ S.timeEdited = {}; S.time = {}; buildModes(); calc(); }
+function routeChanged(keepFare){ if(!keepFare) S.fare = {}; /* 前の区間の料金で計算しないように */ S.timeEdited = {}; S.time = {}; buildModes(); calc(); }
 $("from").addEventListener("change", e => { S.from = e.target.value; routeChanged(); });
 $("to").addEventListener("change", e => { S.to = e.target.value; routeChanged(); });
-$("swap").addEventListener("click", () => { [S.from, S.to] = [S.to, S.from]; routeChanged(); });
+$("swap").addEventListener("click", () => { [S.from, S.to] = [S.to, S.from]; routeChanged(true); });
 ["ticket","goods","hotel"].forEach(k => $(k).addEventListener("input", e => { S[k] = e.target.value; calc(); }));
 $("nights").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.nights = +b.dataset.v; calc(); });
 $("prio").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.prio = b.dataset.v; calc(); });

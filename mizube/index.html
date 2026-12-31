@@ -231,43 +231,45 @@ SC.asase=function(){
   var FX=null,A=2.6,BED=FILM&&/lo/.test(location.search)?1024:2048,CA=1280,GX=300,GY=620,U=[.150,-.046],WL=.17,EH=1.25,EZ=-1.55,cam={};
   /* 川底：大小の石を重ね、色と高さを焼きつける */
   var B0=tex(BED,BED,{mip:1}),B1=tex(BED,BED,{mip:1,fmt:gl.RGBA8});
-  to(B0);use(prog('bed0',FULL,LIB+`in vec2 uv;out vec4 o;
+  // くり返しの回数を外から渡す。回数を固定で書くと、Windowsでは全部を展開してしまい、準備に1分以上かかる
+  to(B0);use(prog('bed0',FULL,LIB+`uniform float n1,n6,n9,n14;float fb(vec2 p,float o){float a=.5,s=0.,n=0.;for(int i=0;float(i)<o*n1;i++){s+=a*vn(p);n+=a;a*=.5;p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;}return s/n;}
+  uniform vec4 LA[6];in vec2 uv;out vec4 o;
   vec3 stone(vec4 r,vec2 d,float R,vec2 p){
     vec3 c;float t=r.x*8.;
     if(t<1.8)c=vec3(.33,.34,.33);else if(t<3.)c=vec3(.20,.23,.25);else if(t<4.2)c=vec3(.46,.40,.31);else if(t<5.2)c=vec3(.45,.43,.39);else if(t<6.)c=vec3(.33,.22,.17);else if(t<7.2)c=vec3(.28,.29,.22);else c=vec3(.54,.52,.47);
     c*=.78+.5*r.y;
-    float n=fbm(p*70.+r.zw*40.,4),m=fbm(p*260.+r.xy*30.,3);
-    c*=.70+.62*n;c=mix(c,c*vec3(1.22,1.04,.80),smoothstep(.45,.75,fbm(p*28.+r.wz*20.,3))*.8);
+    float n=fb(p*70.+r.zw*40.,4.),m=fb(p*260.+r.xy*30.,3.);
+    c*=.70+.62*n;c=mix(c,c*vec3(1.22,1.04,.80),smoothstep(.45,.75,fb(p*28.+r.wz*20.,3.))*.8);
     c*=.80+.42*m;c+=(step(.80,vn(p*900.))*.10-step(.82,vn(p*760.+9.))*.10)*(.25+r.w)*c*4.;
-    if(r.z>.72){float w=d.x+R*.35*(r.y-.5)*2.+(fbm(p*30.,3)-.5)*R*.6;c=mix(c,vec3(.70,.68,.62),smoothstep(R*.05*(1.+r.w),0.,abs(w))*.75);}
-    else if(r.z<.2){float w=sin((d.y+(fbm(p*22.,3)-.5)*R*.9)/R*(9.+8.*r.w));c*=.86+.18*w;}
+    if(r.z>.72){float w=d.x+R*.35*(r.y-.5)*2.+(fb(p*30.,3.)-.5)*R*.6;c=mix(c,vec3(.70,.68,.62),smoothstep(R*.05*(1.+r.w),0.,abs(w))*.75);}
+    else if(r.z<.2){float w=sin((d.y+(fb(p*22.,3.)-.5)*R*.9)/R*(9.+8.*r.w));c*=.86+.18*w;}
     return c;}
   void layer(vec2 p,float c,float dn,float sd,float zb,inout float H,inout vec3 C){vec2 g=floor(p/c);
-    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 ce=g+vec2(x,y);vec4 r=h4(ce+sd);if(r.w>dn)continue;vec4 s=h4(ce*1.7+sd+31.7);
+    for(int j=0;float(j)<n9;j++){vec2 ce=g+vec2(float(j%3)-1.,float(j/3)-1.);vec4 r=h4(ce+sd);if(r.w>dn)continue;vec4 s=h4(ce*1.7+sd+31.7);
       vec2 d=p-(ce+.5+(r.xy-.5)*.75)*c;float an=r.z*6.283;d=mat2(cos(an),sin(an),-sin(an),cos(an))*d;d.y*=1.+.62*s.x;
       float th=atan(d.y,d.x),R=c*(.37+.21*s.y)*(1.+.11*sin(2.*th+s.z*6.3)+.075*sin(3.*th+s.w*6.3)+.03*sin(5.*th+r.x*6.3)+.018*sin(8.*th+r.y*6.3));
       float q=length(d)/R;if(q>=1.)continue;
-      float z=zb+c*.30*(.65+.6*r.y)*pow(1.-pow(q,2.9),.56)+dot(d,s.zw-.5)*.35+(fbm(p*45./(c*9.+.3)+r.xy*9.,3)-.5)*c*.035;
+      float z=zb+c*.30*(.65+.6*r.y)*pow(1.-pow(q,2.9),.56)+dot(d,s.zw-.5)*.35+(fb(p*45./(c*9.+.3)+r.xy*9.,3.)-.5)*c*.035;
       if(z>H){H=z;C=stone(h4(ce*2.3+sd+5.1),d,R,p);}}}
   void main(){vec2 P0=(uv-.5)*${A.toFixed(1)},p=P0+vec2(3.7,1.9);
-    float H=.004*fbm(p*18.,3)+.0011*vn(p*420.);float g=vn(p*520.),g2=vn(p*300.+4.);vec3 C=mix(vec3(.30,.25,.18),vec3(.50,.44,.34),g)*(.62+.6*g2);
-    layer(p,.016,.80,1.,.000,H,C);layer(p+.007,.028,.86,2.,.001,H,C);layer(p+.013,.046,.85,3.,.001,H,C);layer(p+.021,.075,.80,4.,.000,H,C);layer(p+.04,.125,.66,5.,-.002,H,C);layer(p+.09,.215,.50,6.,-.006,H,C);
+    float H=.004*fb(p*18.,3.)+.0011*vn(p*420.);float g=vn(p*520.),g2=vn(p*300.+4.);vec3 C=mix(vec3(.30,.25,.18),vec3(.50,.44,.34),g)*(.62+.6*g2);
+    for(int i=0;float(i)<n6;i++)layer(p+LA[i].x,LA[i].y,LA[i].z,float(i)+1.,LA[i].w,H,C);
     // 両岸は小石が水の上まで盛り上がる
-    float e1=-.80+.16*(fbm(vec2(P0.x*1.9+3.,1.),3)-.5)*2.,e2=.90+.15*(fbm(vec2(P0.x*1.6+9.,5.),3)-.5)*2.;
+    float e1=-.80+.16*(fb(vec2(P0.x*1.9+3.,1.),3.)-.5)*2.,e2=.90+.15*(fb(vec2(P0.x*1.6+9.,5.),3.)-.5)*2.;
     float li=smoothstep(0.,.42,e1-P0.y)*.255+smoothstep(0.,.36,P0.y-e2)*.30;H+=li;
-    float al=smoothstep(.42,.72,fbm(p*7.,4))*smoothstep(-.01,.05,H);C=mix(C,C*vec3(.74,.80,.46)+vec3(.018,.022,.0),al*.32);
+    float al=smoothstep(.42,.72,fb(p*7.,4.))*smoothstep(-.01,.05,H);C=mix(C,C*vec3(.74,.80,.46)+vec3(.018,.022,.0),al*.32);
     C=mix(C,C*vec3(.80,.74,.62),smoothstep(.10,.22,li)*.5);
     // 岩：流れの中に2つ、両岸にいくつか
     vec4 K[14];K[0]=vec4(.27,-.12,.135,.262);K[1]=vec4(-.40,.40,.155,.275);K[2]=vec4(-.46,-1.04,.21,.40);K[3]=vec4(.10,-1.20,.20,.38);K[4]=vec4(.56,-.98,.20,.39);K[5]=vec4(-.72,1.14,.27,.52);K[6]=vec4(-.12,1.20,.24,.50);K[7]=vec4(.48,1.12,.27,.53);
     K[8]=vec4(-1.06,.02,.17,.285);K[9]=vec4(.98,.34,.19,.295);K[10]=vec4(1.08,-1.02,.24,.43);K[11]=vec4(-1.08,-1.08,.24,.42);K[12]=vec4(1.10,1.10,.28,.52);K[13]=vec4(-1.20,1.06,.22,.50);
-    for(int i=0;i<14;i++){vec4 k=K[i];vec2 d=P0-k.xy;float a=float(i)*2.3;d=mat2(cos(a),sin(a),-sin(a),cos(a))*d;d.y*=1.18;float th=atan(d.y,d.x);
-      float R=k.z*(1.+.09*sin(2.*th+a)+.06*sin(3.*th+a*2.)+.03*sin(5.*th+a*3.)+.10*(fbm(P0*9.+a,3)-.5));float q=length(d)/R;if(q>=1.)continue;
-      float z=k.w*pow(1.-pow(q,3.2),.42)+(fbm(P0*13.+a,4)-.5)*.045*smoothstep(1.,.7,q)+(fbm(P0*60.,3)-.5)*.007;if(z<=H)continue;H=z;
-      float n=fbm(P0*34.+a,4),m=fbm(P0*190.,3);vec3 g=mix(vec3(.17,.175,.17),vec3(.36,.35,.32),n)*(.72+.5*m);g*=.9+.2*step(.62,vn(P0*600.));
+    for(int i=0;float(i)<n14;i++){vec4 k=K[i];vec2 d=P0-k.xy;float a=float(i)*2.3;d=mat2(cos(a),sin(a),-sin(a),cos(a))*d;d.y*=1.18;float th=atan(d.y,d.x);
+      float R=k.z*(1.+.09*sin(2.*th+a)+.06*sin(3.*th+a*2.)+.03*sin(5.*th+a*3.)+.10*(fb(P0*9.+a,3.)-.5));float q=length(d)/R;if(q>=1.)continue;
+      float z=k.w*pow(1.-pow(q,3.2),.42)+(fb(P0*13.+a,4.)-.5)*.045*smoothstep(1.,.7,q)+(fb(P0*60.,3.)-.5)*.007;if(z<=H)continue;H=z;
+      float n=fb(P0*34.+a,4.),m=fb(P0*190.,3.);vec3 g=mix(vec3(.17,.175,.17),vec3(.36,.35,.32),n)*(.72+.5*m);g*=.9+.2*step(.62,vn(P0*600.));
       // 水から出た所には苔
-      float up=smoothstep(.195,.245,z+(fbm(P0*22.+2.,3)-.5)*.05),mo=up*smoothstep(.40,.60,fbm(P0*8.+a*1.7,4)+.16*smoothstep(.9,.2,q));vec3 mc=mix(vec3(.13,.165,.065),vec3(.25,.285,.110),fbm(P0*85.,3))*(.62+.5*vn(P0*420.));
+      float up=smoothstep(.195,.245,z+(fb(P0*22.+2.,3.)-.5)*.05),mo=up*smoothstep(.40,.60,fb(P0*8.+a*1.7,4.)+.16*smoothstep(.9,.2,q));vec3 mc=mix(vec3(.13,.165,.065),vec3(.25,.285,.110),fb(P0*85.,3.))*(.62+.5*vn(P0*420.));
       H+=mo*(.006+.007*vn(P0*150.));C=mix(g,mc,mo*.93);}
-    float lu=dot(C,vec3(.3,.6,.1));C=max(mix(vec3(lu),C,1.05),.01);o=vec4(C*C*1.02+C*.045,H);}`),{});tri();mips(B0);
+    float lu=dot(C,vec3(.3,.6,.1));C=max(mix(vec3(lu),C,1.05),.01);o=vec4(C*C*1.02+C*.045,H);}`),{n1:1,n6:6,n9:9,n14:14,LA:[0,.016,.80,0, .007,.028,.86,.001, .013,.046,.85,.001, .021,.075,.80,0, .04,.125,.66,-.002, .09,.215,.50,-.006]});tri();mips(B0);
   /* 時間帯：L=太陽の向き（高さ1に対する横のずれ）。低い太陽ほど影が長くなる
      sun/amb=日なたと日かげの光 sky/fol=水に映る空と木 body=水の色 dq=木漏れ日の開きぐあいと伸び
      g=[明るさ, 映り込み, きらめきの広がり, きらめきの強さ] m=[霧の色, こさ] r=水中での光の傾き */
