@@ -200,8 +200,17 @@ $('md').onclick=()=>{audio();sfx.tap();hard=!hard;store('xaMode',hard?'hard':'ca
 setup();title();show('load',0);
 try{Promise.all([document.fonts.load('400 40px "Reggae One"',WD.SIGNS.join('')+'エクストリーム'),document.fonts.load('800 40px "Shippori Mincho"','酒場'+WD.BT.join(''))]).then(()=>R.setSigns())}catch(e){}
 setTimeout(()=>{for(let k=0;k<3;k++)for(const a of'wxi')load(`img/${a}${k}.webp`);load('img/ojisan.webp')},1500);
-let lt=0,acc=0,fc=0;const X=window.__X={G,get W(){return W},R,D,update,render,aim,launch,finish,title,manual:false};
+// 画質の自動調整。重いときだけ下げる。低電力モードのように更新回数が抑えられているだけなら下げない
+const QA=(()=>{const MIN=.42;let b=[],base=1/60,probe=0,keep=1,top=1,calmN=0,up=0,tried=false;
+ return{tick(raw,q,run){b.push(raw);const need=probe?14:24;if(b.length<need)return q;const m=b.slice(probe?4:0).sort((x,y)=>x-y)[(need-(probe?4:0))>>1];b=[];
+  if(probe){probe=0;if(m>.030&&m<.036){base=1/30;return keep}base=1/60;return Math.max(MIN,keep*.74)} // 下げても速くならない＝上限が30回
+  if(base>.03&&m<.022)base=1/60; // 抑えが外れた
+  if(m>base*1.2){calmN=0;if(tried){top=q*.87;tried=false}if(base<.03&&m>.030&&m<.036&&q>MIN){probe=1;keep=q;return MIN}return Math.max(MIN,q*(m>base*1.8?.74:.86))}
+  if(tried&&run){tried=false}
+  if(q<top&&!run&&up<4&&++calmN>=3){calmN=0;up++;tried=true;return Math.min(1,q/.8)} // 走っていない間に、画質を戻せるか試す
+  return q}}})();
+let lt=0;const X=window.__X={G,get W(){return W},R,D,update,render,aim,launch,finish,title,manual:false};
 function loop(t){requestAnimationFrame(loop);if(X.manual||document.hidden){lt=t;return}const raw=(t-lt)/1000;lt=t;const dt=clamp(raw,0,.05);if(G.sc==='res'&&G.out.o!=='x'&&G.resT!==undefined);update(dt);if(G.sc!=='res'||!X.rs)render(dt);X.rs=G.sc==='res';
- if(raw<.2){acc+=raw;fc++;if(fc>=22){const m=acc/fc;if(m>.0200&&R.q>.42){R.q=Math.max(.42,R.q*(m>.030?.74:.86))}acc=fc=0}}}
+ if(raw<.2){const q=QA.tick(raw,R.q,G.sc==='run');if(q!==R.q)R.q=q}}
 requestAnimationFrame(loop);
 })();
