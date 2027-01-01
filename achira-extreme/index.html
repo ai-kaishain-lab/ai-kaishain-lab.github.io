@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!-- © 2027 遊戯三昧 https://ai-kaishain-lab.github.io/ -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>エクストリームあちらのお客様からです｜遊戯三昧｜会社員のAI実験室</title>
+<meta name="description" content="「あちら」が、遠すぎる。バーのカウンターが店の外まで何キロも続く3Dゲーム。グラスを滑らせて、街・海の中・雪山・宇宙・ワープを抜け、遠くの席までこぼさず届けます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="エクストリームあちらのお客様からです｜遊戯三昧">
+<meta property="og:description" content="「あちら」が、遠すぎる。バーのカウンターが店の外まで何キロも続く3Dゲーム。グラスを滑らせて、街・海の中・雪山・宇宙・ワープを抜け、遠くの席までこぼさず届けます。">
+<meta property="og:url" content="https://ai-kaishain-lab.github.io/achira-extreme/">
+<meta property="og:image" content="https://ai-kaishain-lab.github.io/og-achira-extreme.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0608">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Shippori+Mincho:wght@600;800&family=M+PLUS+1p:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* 夜のバーの静けさと、無茶な距離の落差。明朝＝マスターの声、レゲエ体＝「エクストリーム」だけ */
+:root{color-scheme:dark;--pink:#ff5c93;--cream:#ffe9cf;--ink:#1c0d0a;--amb:#ffb04d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0a0608;color:var(--cream);font:500 16px/1.5 "M PLUS 1p","Hiragino Sans","Noto Sans CJK JP",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+#g{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.min{font-family:"Shippori Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-weight:800}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:44px}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.p{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s;visibility:hidden}.p.on{opacity:1;visibility:visible}
+#snd{position:absolute;right:12px;top:12px;z-index:5;background:rgba(20,9,8,.62);border-radius:22px;padding:0 14px;font-size:13px}
+#load{inset:0;display:grid;place-items:center;background:#0a0608;z-index:9;padding:24px;text-align:center}
+/* タイトル */
+#ttl{inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:16px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(rgba(10,5,6,.62),rgba(10,5,6,0) 40%,rgba(10,5,6,0) 58%,rgba(10,5,6,.82))}
+h1{margin:52px 0 0;text-align:center;line-height:1.08;text-shadow:0 2px 18px #000a;font-weight:800}
+h1 i{display:block;white-space:nowrap;font:400 clamp(38px,12.4vmin,92px)/1 "Reggae One","Hiragino Kaku Gothic StdN","Noto Sans CJK JP",sans-serif;color:var(--pink);transform:rotate(-4deg) skewX(-8deg);text-shadow:0 0 26px #ff2f7799,0 3px 0 #5a0b2a}
+h1 span{display:block;font-size:clamp(25px,7.2vmin,46px);margin-top:14px}
+#ttl p{margin:0 0 10px;text-align:center;font-size:15px;text-shadow:0 1px 8px #000}
+.ds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:620px;margin:0 auto;width:100%;pointer-events:auto}
+.ds button{position:relative;padding:0;border-radius:12px;overflow:hidden;background:#1c0d0a;text-align:left;aspect-ratio:3/4;max-height:34vh;width:100%;box-shadow:0 6px 20px #0008}
+.ds img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.ds div{position:absolute;inset:auto 0 0;padding:34px 8px 8px;background:linear-gradient(transparent,rgba(14,6,6,.93) 45%);line-height:1.25}
+.ds b{display:block;font-size:clamp(23px,6.4vmin,34px);line-height:1;color:#fff}.ds b small{font-size:.55em}
+.ds span{display:block;font-size:13px}.ds .n{display:inline;font-size:inherit}#md{left:12px;top:12px;z-index:5;background:rgba(20,9,8,.62);border-radius:22px;padding:0 14px;font-size:13px;font-weight:500}#md.on{pointer-events:auto}#md b{color:var(--pink)}.ds em{position:absolute;left:0;top:0;font-style:normal;font-size:13px;padding:2px 8px;background:var(--amb);color:var(--ink);border-radius:0 0 8px 0}.ds em:empty{display:none}
+/* 走行中 */
+#hud{inset:0}
+#hd{position:absolute;left:8px;top:8px;padding:5px 12px 7px;border-radius:12px;background:rgba(14,6,12,.34);line-height:1.05;text-shadow:0 1px 10px #000c}#hd small{display:block;font-size:13px;margin-bottom:3px}#hd b{font-size:clamp(30px,8.6vmin,50px);font-variant-numeric:tabular-nums}#hd u{text-decoration:none;font-size:16px;font-weight:800;margin-left:3px}#hd span{display:block;font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+#tk{position:absolute;right:16px;top:70px;width:44px;height:58px;border:3px solid #fff;border-top:0;border-radius:3px 3px 9px 9px;overflow:hidden;background:#1a0c0a66}#lv{position:absolute;inset:0;background:linear-gradient(#ffc56a,#e07a1c);transform-origin:bottom}
+[data-k="1"] #lv{background:linear-gradient(#ff7a9c,#b30f45)}[data-k="2"] #lv{background:linear-gradient(#7fc4ff,#1b57d8)}
+#mlb{position:absolute;right:10px;top:132px;width:56px;text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums}
+#aim{left:0;right:0;bottom:13%;text-align:center;text-shadow:0 1px 10px #000}#aim b{font-size:22px;display:block}#aim svg{display:block;margin:8px auto 0;animation:dn 1.3s infinite}@keyframes dn{0%{transform:translateY(-6px);opacity:.2}50%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+#cap{text-wrap:balance;left:0;right:0;bottom:17%;text-align:center;font-size:clamp(19px,5.2vmin,28px);padding:10px 16px;text-shadow:0 0 10px #000,0 1px 3px #000}
+#pop{position:absolute;left:0;right:0;top:17%;text-align:center;font-weight:800;font-size:clamp(20px,5.6vmin,30px);opacity:0;pointer-events:none;text-shadow:0 2px 10px #000b}#pop.on{opacity:1;animation:pp .9s both}#pop.ok{color:#9dffc4}#pop.ng{color:#ff8f8f}@keyframes pp{0%{transform:scale(.6)}18%{transform:scale(1.08)}30%{transform:none}75%{opacity:1}100%{opacity:0}}
+#mk{position:absolute;transform:translate(-50%,-100%);pointer-events:none;opacity:0;transition:opacity .2s;z-index:1}#mk b{display:block;background:var(--pink);color:#3a0418;border-radius:6px;padding:1px 9px;font-size:14px;white-space:nowrap}#mk.up b::after{bottom:auto!important;top:-12px;border-top-color:transparent!important;border-bottom:6px solid var(--pink)!important}#mk b::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--pink);border-bottom:0}
+#zone{left:50%;bottom:7%;transform:translateX(-50%);text-align:center;background:rgba(20,8,10,.72);border-radius:14px;padding:8px 18px;white-space:nowrap}#zone small{display:block;font-size:13px}#zone{width:min(84%,330px)}#zb{position:relative;height:16px;border-radius:8px;background:linear-gradient(90deg,#24405a,#24405a 60%,#6b3f12);margin:4px 0 2px}#zb i{position:absolute;left:52%;width:28%;top:-3px;bottom:-3px;background:var(--pink);border-radius:5px}#zb u{position:absolute;top:-7px;bottom:-7px;width:6px;margin-left:-3px;border-radius:3px;background:#b8f3ff;box-shadow:0 0 8px #4fd8ff}#zl{display:flex!important;justify-content:space-between}#zs{font-size:22px;color:#8fe6ff}#zone[data-s=ok] #zs{color:#ff8db4}#zone[data-s=hi] #zs{color:#ffd15c}
+#zone.on~#bub{z-index:4}
+/* 走行中のマスターの言葉は、指の届かない上側に出す */
+#cap.up{bottom:auto;top:max(154px,calc(17% + 38px))}
+@media(min-aspect-ratio:1/1){#cap.up{top:6px;left:160px;right:130px}}
+/* 結末 */
+#bub{left:50%;top:22%;transform:translate(-50%,-100%);background:#fff;color:#23100d;border-radius:18px;padding:10px 20px;font-size:clamp(20px,5.6vmin,30px);white-space:nowrap;z-index:4;margin-top:40px}#bub.far{font-size:15px;padding:4px 12px;border-radius:12px;margin-top:0}#bub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top:10px solid #fff;border-bottom:0}
+#cut{inset:0;z-index:3;transition:none}#cut img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;animation:zm 1.6s both}@keyframes zm{from{transform:scale(1.25)}to{transform:none}}
+#far{left:16px;bottom:5%;text-align:left;text-shadow:0 1px 12px #000}#far small{font-size:14px;display:block}#farn{font-size:clamp(40px,12vmin,76px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+#res{inset:0;z-index:6;background:#0f0708;pointer-events:none}#res.on{pointer-events:auto}#res>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%}
+#rb{position:absolute;inset:auto 0 0;padding:90px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(14,6,7,.90) 32%,rgba(14,6,7,.97));display:flex;flex-direction:column;align-items:center;gap:8px}
+#rk{font-size:clamp(28px,8.4vmin,46px);line-height:1.1;color:#ff9dbf;text-align:center}.ng #rk{color:#ffd27a}#ln{font-size:17px;text-align:center}
+#rb dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,440px);gap:0 8px;margin:4px 0 6px;text-align:center}#rb dt{font-size:13px;grid-row:1;opacity:.85}#rb dd{margin:0;font-weight:800;font-size:19px;line-height:1.25}#rb dd small{display:block;font-size:13px;font-weight:500}#nb{color:var(--amb);font-weight:800;font-size:14px}
+.bt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,460px)}.bt button{border-radius:12px;background:#3a2019;padding:0 6px;font-size:14px}.bt #next{grid-column:1/-1;background:var(--pink);color:#3a0418;font-size:18px;min-height:52px}
+@media(min-aspect-ratio:1/1){h1{margin-top:20px}.ds button{aspect-ratio:auto;height:30vh}#res>img{object-fit:contain;object-position:18% 50%}#rb{left:40%;top:0;justify-content:center;padding:16px;background:linear-gradient(90deg,transparent,rgba(14,6,7,.92) 22%)}#cut img{object-fit:contain;background:#0f0708}}
+@media(max-height:480px){h1{margin-top:4px}h1 i{font-size:36px}h1 span{font-size:22px;margin-top:4px}.ds button{height:34vh}#ttl p{margin-bottom:4px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+<div id="g">
+  <canvas id="gl" aria-label="何キロも続くバーのカウンターを、グラスが滑っていくゲーム画面"></canvas>
+  <div id="mk"></div>
+  <div id="hud" class="p"><div id="hd"><small>あちらまで</small><b id="dst">0</b><u id="unit">m</u><span id="spd"></span></div><div id="tk"><div id="lv"></div></div><div id="mlb"><span id="ml">180</span>ml</div></div>
+  <div id="pop"></div>
+  <div id="aim" class="p"><b>下に引いて、はなす</b><span id="ah">滑り出したら、左右に動かしてよける</span><svg width="34" height="40" viewBox="0 0 34 40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4v30M5 23l12 12 12-12"/></svg></div>
+  <div id="cap" class="p min"></div>
+  <div id="zone" class="p"><small id="zh">下に引いて、印をピンクへ。離してもそのまま</small><b id="zs"></b><div id="zb"><i></i><u id="zm"></u></div><small id="zl"><span>手前</span><span>行きすぎ</span></small></div>
+  <div id="cut" class="p"><img id="cutim" alt=""></div>
+  <div id="bub" class="p min"></div>
+  <div id="far" class="p"><small>あちらから、ここまで</small><div id="farn">0 m</div></div>
+  <div id="ttl" class="p"><h1 class="min"><i>エクストリーム</i><span>あちらのお客様からです</span></h1>
+    <div><p>どちらの「あちら」に、一杯贈りますか？</p><div class="ds">
+      <button id="d0"><img src="img/i0.webp" alt=""><em id="b0"></em><div>ミサキ<b><span id="km0" class="n">2.2</span><small>km</small></b><span>街の先の屋上</span></div></button>
+      <button id="d1"><img src="img/i1.webp" alt=""><em id="b1"></em><div>レイコ<b><span id="km1" class="n">6.5</span><small>km</small></b><span>雲の上の山頂</span></div></button>
+      <button id="d2"><img src="img/i2.webp" alt=""><em id="b2"></em><div>？？？<b>4.2<small>光年</small></b><span>隣の星</span></div></button></div></div></div>
+  <div id="res" class="p"><img id="resim" alt=""><div id="rb"><div id="rk" class="min"></div><div id="ln" class="min"></div><dl><dt>届いた量</dt><dd><span id="st1"></span><small id="sm1"></small></dd><dt>距離</dt><dd><span id="st2"></span><small id="sm2"></small></dd><dt>会いに行くなら</dt><dd><span id="st3"></span><small id="sm3"></small></dd></dl><div id="nb" hidden>自己最高</div>
+    <div class="bt"><button id="next"></button><button id="again">もう一度</button><button id="share">結果をシェア</button><button id="home">タイトルへ</button></div></div></div>
+  <button id="md" class="p"></button>
+  <button id="snd" aria-pressed="true">音 オン</button>
+  <div id="load" class="p on">カウンターを磨いています……</div>
+</div>
+<script src="world.js"></script>
+<script src="render.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
